@@ -38,6 +38,18 @@ public class Postulacion {
         this.estado = Estado.ENVIADA;
     }
 
+    /** Avance de una postulación ya enviada. */
+    public void cambiarEstado(Estado nuevo) {
+        if (estado == Estado.GUARDADA) {
+            throw new IllegalStateException("Primero registra el envío");
+        }
+        if (nuevo == Estado.GUARDADA) {
+            throw new IllegalStateException("Una postulación enviada no vuelve a guardada");
+        }
+        this.estado = nuevo;
+    }
+
+    public Oferta getOferta() { return oferta; }
     public Long getId() { return id; }
     public Estado getEstado() { return estado; }
     public Cv getCv() { return cv; }

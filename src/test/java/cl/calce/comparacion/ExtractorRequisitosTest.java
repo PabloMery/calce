@@ -31,6 +31,12 @@ class ExtractorRequisitosTest {
     }
 
     @Test
+    void normalizaLasHabilidadesDelPerfil() {
+        assertEquals(Set.of("spring boot", "node.js", "figma"),
+                extractor.normalizar(Set.of(" SpringBoot ", "NodeJS", "Figma", "  ")));
+    }
+
+    @Test
     void textoSinTecnologiasNoEncuentraNada() {
         assertEquals(Set.of(), extractor.extraer("Se busca persona proactiva."));
     }

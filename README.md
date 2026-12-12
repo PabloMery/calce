@@ -10,7 +10,15 @@ JDK 21, Maven 3.9 y Docker.
     docker compose up -d       # base de datos local
     mvn spring-boot:run        # backend en 127.0.0.1:8080
 
-Todavía no hay endpoints: esta fase es el modelo de datos y la lógica de comparación.
+## API
+| Método y ruta | Qué hace |
+|---|---|
+| PUT / GET `/api/perfil` | Guarda o muestra tu perfil |
+| POST `/api/comparaciones` | Compara una oferta sin guardarla |
+| POST / GET `/api/cvs` | Registra o lista tus CV |
+| POST / GET `/api/postulaciones` | Guarda o lista postulaciones |
+| POST `/api/postulaciones/{id}/envio` | Registra el envío con su CV y PDF |
+| PATCH `/api/postulaciones/{id}/estado` | ENTREVISTA, RECHAZADA o ACEPTADA |
 
 ## Límites actuales
 - El extractor solo reconoce las tecnologías de su catálogo.
