@@ -1,0 +1,14 @@
+# Base de datos para desarrollo local (credenciales solo para tu equipo)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: calce
+      POSTGRES_USER: calce
+      POSTGRES_PASSWORD: calce
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - datos:/var/lib/postgresql/data
+volumes:
+  datos:

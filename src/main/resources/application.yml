@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: calce
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/calce}
+    username: ${DB_USER:calce}
+    password: ${DB_PASSWORD:calce}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # el esquema lo maneja Flyway
+server:
+  address: 127.0.0.1       # todavía no hay autenticación
+  port: 8080
