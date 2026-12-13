@@ -1,0 +1,77 @@
+package cl.calce.api;
+
+import cl.calce.api.Dtos.*;
+import cl.calce.servicio.CalceService;
+import jakarta.validation.Valid;
+import java.io.IOException;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+@RestController
+@RequestMapping("/api")
+public class CalceController {
+
+    private final CalceService servicio;
+
+    public CalceController(CalceService servicio) {
+        this.servicio = servicio;
+    }
+
+    @PutMapping("/perfil")
+    public PerfilSalida guardarPerfil(@Valid @RequestBody PerfilEntrada entrada) {
+        return servicio.guardarPerfil(entrada);
+    }
+
+    @GetMapping("/perfil")
+    public PerfilSalida verPerfil() {
+        return servicio.verPerfil();
+    }
+
+    /** Compara sin guardar nada. */
+    @PostMapping("/comparaciones")
+    public Comparacion comparar(@Valid @RequestBody TextoOferta oferta) {
+        return servicio.comparar(oferta.texto());
+    }
+
+    @PostMapping("/cvs")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CvSalida guardarCv(@Valid @RequestBody CvEntrada entrada) {
+        return servicio.guardarCv(entrada);
+    }
+
+    @GetMapping("/cvs")
+    public List<CvSalida> listarCvs() {
+        return servicio.listarCvs();
+    }
+
+    @PostMapping("/postulaciones")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PostulacionSalida guardarPostulacion(@Valid @RequestBody OfertaEntrada oferta) {
+        return servicio.guardarPostulacion(oferta);
+    }
+
+    @GetMapping("/postulaciones")
+    public List<PostulacionSalida> listarPostulaciones() {
+        return servicio.listarPostulaciones();
+    }
+
+    @PostMapping(value = "/postulaciones/{id}/envio", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PostulacionSalida registrarEnvio(@PathVariable Long id,
+                                            @RequestParam Long cvId,
+                                            @RequestParam MultipartFile pdf) throws IOException {
+        if (pdf.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El PDF está vacío");
+        }
+        return servicio.registrarEnvio(id, cvId, pdf.getBytes());
+    }
+
+    @PatchMapping("/postulaciones/{id}/estado")
+    public PostulacionSalida cambiarEstado(@PathVariable Long id,
+                                           @Valid @RequestBody CambioEstado cambio) {
+        return servicio.cambiarEstado(id, cambio.estado());
+    }
+}

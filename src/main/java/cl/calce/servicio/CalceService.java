@@ -1,0 +1,137 @@
+package cl.calce.servicio;
+
+import cl.calce.api.Dtos.*;
+import cl.calce.comparacion.Comparador;
+import cl.calce.comparacion.ExtractorRequisitos;
+import cl.calce.modelo.*;
+import cl.calce.repositorio.*;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+@Transactional
+public class CalceService {
+
+    private final ExtractorRequisitos extractor = new ExtractorRequisitos();
+    private final Comparador comparador = new Comparador();
+
+    private final PerfilRepository perfiles;
+    private final OfertaRepository ofertas;
+    private final CvRepository cvs;
+    private final PostulacionRepository postulaciones;
+
+    public CalceService(PerfilRepository perfiles, OfertaRepository ofertas,
+                        CvRepository cvs, PostulacionRepository postulaciones) {
+        this.perfiles = perfiles;
+        this.ofertas = ofertas;
+        this.cvs = cvs;
+        this.postulaciones = postulaciones;
+    }
+
+    /** Por ahora hay un solo perfil: el tuyo. */
+    public PerfilSalida guardarPerfil(PerfilEntrada entrada) {
+        Set<String> habilidades = extractor.normalizar(entrada.habilidades());
+        Perfil perfil = perfiles.findFirstByOrderByIdAsc().orElse(null);
+        if (perfil == null) {
+            perfil = perfiles.save(new Perfil(entrada.nombre(), habilidades));
+        } else {
+            perfil.cambiarNombre(entrada.nombre());
+            perfil.actualizarHabilidades(habilidades);
+        }
+        return salida(perfil);
+    }
+
+    @Transactional(readOnly = true)
+    public PerfilSalida verPerfil() {
+        return salida(perfilActual());
+    }
+
+    @Transactional(readOnly = true)
+    public Comparacion comparar(String texto) {
+        Perfil perfil = perfilActual();
+        Set<String> requisitos = extractor.extraer(texto);
+        var guardados = cvs.findByPerfilIdOrderById(perfil.getId()).stream()
+                .map(cv -> new Comparador.CvGuardado(cv.getId(), cv.getVersionPerfil(), cv.getCubre()))
+                .toList();
+        var r = comparador.comparar(requisitos, perfil.getHabilidades(), perfil.getVersion(), guardados);
+        return new Comparacion(requisitos, r.cumples(), r.teFalta(), r.cvReutilizable().orElse(null));
+    }
+
+    public CvSalida guardarCv(CvEntrada entrada) {
+        Perfil perfil = perfilActual();
+        Set<String> cubre = extractor.normalizar(entrada.cubre());
+        if (!perfil.getHabilidades().containsAll(cubre)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El CV menciona habilidades que no están en tu perfil");
+        }
+        Cv cv = cvs.save(new Cv(perfil, entrada.base(), entrada.contenido(), cubre));
+        return salida(cv, perfil);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CvSalida> listarCvs() {
+        Perfil perfil = perfilActual();
+        return cvs.findByPerfilIdOrderById(perfil.getId()).stream()
+                .map(cv -> salida(cv, perfil))
+                .toList();
+    }
+
+    public PostulacionSalida guardarPostulacion(OfertaEntrada e) {
+        String url = e.url() == null || e.url().isBlank() ? null : e.url().strip();
+        if (url != null && ofertas.existsByUrl(url)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya guardaste esta oferta");
+        }
+        Oferta oferta = ofertas.save(new Oferta(e.titulo(), e.empresa(), url, e.texto(),
+                extractor.extraer(e.texto())));
+        return salida(postulaciones.save(new Postulacion(oferta)));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PostulacionSalida> listarPostulaciones() {
+        return postulaciones.findAll().stream().map(this::salida).toList();
+    }
+
+    public PostulacionSalida registrarEnvio(Long id, Long cvId, byte[] pdf) {
+        Postulacion postulacion = buscar(id);
+        Cv cv = cvs.findById(cvId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe ese CV"));
+        postulacion.marcarEnviada(cv, pdf, Instant.now());
+        return salida(postulacion);
+    }
+
+    public PostulacionSalida cambiarEstado(Long id, Estado estado) {
+        Postulacion postulacion = buscar(id);
+        postulacion.cambiarEstado(estado);
+        return salida(postulacion);
+    }
+
+    private Perfil perfilActual() {
+        return perfiles.findFirstByOrderByIdAsc().orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Primero guarda tu perfil"));
+    }
+
+    private Postulacion buscar(Long id) {
+        return postulaciones.findById(id).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe esa postulación"));
+    }
+
+    private PerfilSalida salida(Perfil p) {
+        return new PerfilSalida(p.getNombre(), p.getHabilidades(), p.getVersion());
+    }
+
+    private CvSalida salida(Cv cv, Perfil perfil) {
+        return new CvSalida(cv.getId(), cv.getBase(), cv.getCubre(),
+                cv.getVersionPerfil() != perfil.getVersion());
+    }
+
+    private PostulacionSalida salida(Postulacion p) {
+        Oferta o = p.getOferta();
+        return new PostulacionSalida(p.getId(), o.getTitulo(), o.getEmpresa(), o.getUrl(),
+                p.getEstado(), p.getEnviadaEn());
+    }
+}

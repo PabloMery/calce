@@ -2,6 +2,7 @@ package cl.calce.comparacion;
 
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -43,6 +44,24 @@ public class ExtractorRequisitos {
         CATALOGO.put(nombre, Pattern.compile(
                 "(?<![\\p{L}\\p{N}])(?:" + opciones + ")(?![\\p{L}\\p{N}#+])",
                 Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE));
+    }
+
+    /** Lleva lo que escribe la persona ("SpringBoot") al nombre del catálogo ("spring boot"). */
+    public Set<String> normalizar(Set<String> habilidades) {
+        Set<String> resultado = new TreeSet<>();
+        for (String habilidad : habilidades) {
+            String limpia = habilidad.strip().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+            List<String> conocidas = CATALOGO.entrySet().stream()
+                    .filter(e -> e.getValue().matcher(limpia).matches())
+                    .map(Map.Entry::getKey)
+                    .toList();
+            if (!conocidas.isEmpty()) {
+                resultado.addAll(conocidas);
+            } else if (!limpia.isEmpty()) {
+                resultado.add(limpia);
+            }
+        }
+        return resultado;
     }
 
     public Set<String> extraer(String texto) {

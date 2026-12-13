@@ -31,6 +31,8 @@ public class Perfil {
         }
     }
 
+    public void cambiarNombre(String nuevo) { this.nombre = nuevo; }
+
     public Long getId() { return id; }
     public String getNombre() { return nombre; }
     public Set<String> getHabilidades() { return Set.copyOf(habilidades); }

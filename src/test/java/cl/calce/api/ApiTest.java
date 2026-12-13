@@ -1,0 +1,117 @@
+package cl.calce.api;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.WebApplicationContext;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+
+/** Recorre la API de punta a punta contra un PostgreSQL real. */
+@SpringBootTest
+@Testcontainers
+@Transactional
+class ApiTest {
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine");
+
+    @Autowired WebApplicationContext contexto;
+    MockMvc mvc;
+
+    @BeforeEach
+    void preparar() {
+        mvc = MockMvcBuilders.webAppContextSetup(contexto).build();
+    }
+
+    @Test
+    void comparaLaOfertaConElPerfil() throws Exception {
+        perfil();
+
+        json("/api/comparaciones", "{\"texto\": \"Java, SQL y Docker\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cumples.length()").value(2))
+                .andExpect(jsonPath("$.teFalta[0]").value("docker"));
+    }
+
+    @Test
+    void sinPerfilNoSePuedeComparar() throws Exception {
+        json("/api/comparaciones", "{\"texto\": \"Java\"}").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void rechazaUnCvConHabilidadesQueNoTienes() throws Exception {
+        perfil();
+
+        json("/api/cvs", "{\"base\": \"QA\", \"contenido\": {}, \"cubre\": [\"docker\"]}")
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void noGuardaDosVecesLaMismaOferta() throws Exception {
+        String oferta = "{\"titulo\": \"Dev Jr\", \"url\": \"https://ejemplo.cl/1\", \"texto\": \"Java\"}";
+
+        json("/api/postulaciones", oferta).andExpect(status().isCreated());
+        json("/api/postulaciones", oferta).andExpect(status().isConflict());
+    }
+
+    @Test
+    void noCambiaElEstadoAntesDelEnvio() throws Exception {
+        Number id = idDe(json("/api/postulaciones", "{\"titulo\": \"Dev\", \"texto\": \"Java\"}"));
+
+        estado(id, "ENTREVISTA").andExpect(status().isConflict());
+    }
+
+    @Test
+    void registraElEnvioYElAvance() throws Exception {
+        perfil();
+        Number cv = idDe(json("/api/cvs",
+                "{\"base\": \"FULLSTACK\", \"contenido\": {}, \"cubre\": [\"java\"]}"));
+        Number id = idDe(json("/api/postulaciones", "{\"titulo\": \"Dev\", \"texto\": \"Java\"}"));
+
+        mvc.perform(multipart("/api/postulaciones/{id}/envio", id)
+                        .file(new MockMultipartFile("pdf", "cv.pdf", "application/pdf", new byte[] {1}))
+                        .param("cvId", cv.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("ENVIADA"));
+
+        estado(id, "ENTREVISTA")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estado").value("ENTREVISTA"));
+    }
+
+    private void perfil() throws Exception {
+        mvc.perform(put("/api/perfil").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\": \"Prueba\", \"habilidades\": [\"Java\", \"SQL\"]}"))
+                .andExpect(status().isOk());
+    }
+
+    private ResultActions json(String ruta, String cuerpo) throws Exception {
+        return mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(cuerpo));
+    }
+
+    private ResultActions estado(Number id, String estado) throws Exception {
+        return mvc.perform(patch("/api/postulaciones/{id}/estado", id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"estado\": \"" + estado + "\"}"));
+    }
+
+    private Number idDe(ResultActions resultado) throws Exception {
+        String cuerpo = resultado.andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return com.jayway.jsonpath.JsonPath.read(cuerpo, "$.id");
+    }
+}
