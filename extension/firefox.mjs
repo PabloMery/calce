@@ -1,0 +1,24 @@
+// Copia la compilación de Chrome y adapta el manifest para Firefox
+import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+
+rmSync('dist-firefox', { recursive: true, force: true })
+cpSync('dist', 'dist-firefox', { recursive: true })
+
+const manifest = JSON.parse(readFileSync('dist/manifest.json', 'utf8'))
+delete manifest.minimum_chrome_version
+delete manifest.side_panel
+manifest.permissions = manifest.permissions.filter((p) => p !== 'sidePanel')
+manifest.background = { scripts: ['background.js'], type: 'module' }
+manifest.sidebar_action = { default_panel: 'panel.html', default_title: 'Calce' }
+// Firefox ignora los patrones que llevan puerto, y la extensión queda sin permiso
+manifest.host_permissions = ['http://127.0.0.1/*']
+// sin esto Firefox convierte http://127.0.0.1 en https y no llega al backend
+manifest.content_security_policy = { extension_pages: "script-src 'self'" }
+manifest.browser_specific_settings = {
+  gecko: {
+    id: 'calce@pablomery',
+    strict_min_version: '128.0',
+    data_collection_permissions: { required: ['none'] },
+  },
+}
+writeFileSync('dist-firefox/manifest.json', JSON.stringify(manifest, null, 2))
