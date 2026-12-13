@@ -9,6 +9,19 @@ export interface Comparacion {
   cvReutilizable: number | null
 }
 
+export interface Cv { id: number; base: 'QA' | 'FULLSTACK'; cubre: string[]; desactualizado: boolean }
+export type Estado = 'GUARDADA' | 'ENVIADA' | 'ENTREVISTA' | 'RECHAZADA' | 'ACEPTADA'
+export interface Postulacion {
+  id: number
+  titulo: string
+  empresa: string | null
+  estado: Estado
+  cvId: number | null
+}
+
+export const urlPdfCv = (id: number) => `${BASE}/cvs/${id}/pdf`
+export const urlPdfEnviado = (id: number) => `${BASE}/postulaciones/${id}/pdf`
+
 export class ErrorApi extends Error {
   constructor(public readonly status: number, mensaje: string) {
     super(mensaje)
@@ -25,8 +38,9 @@ async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Promise
   try {
     respuesta = await fetch(BASE + ruta, {
       method: metodo,
-      headers: cuerpo ? { 'Content-Type': 'application/json' } : undefined,
-      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+      // con FormData el navegador pone el Content-Type por su cuenta
+      headers: cuerpo && !(cuerpo instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
+      body: cuerpo instanceof FormData ? cuerpo : cuerpo ? JSON.stringify(cuerpo) : undefined,
     })
   } catch {
     throw new ErrorApi(0, MENSAJES[0])
@@ -45,6 +59,15 @@ export const api = {
   comparar: (texto: string) => pedir<Comparacion>('/comparaciones', 'POST', { texto }),
   guardarPostulacion: (datos: Oferta & { empresa: string }) =>
     pedir<{ id: number }>('/postulaciones', 'POST', datos),
+  listarCvs: () => pedir<Cv[]>('/cvs'),
+  listarPostulaciones: () => pedir<Postulacion[]>('/postulaciones'),
+  enviar: (id: number, cvId: number) => {
+    const datos = new FormData()
+    datos.set('cvId', String(cvId))
+    return pedir<Postulacion>(`/postulaciones/${id}/envio`, 'POST', datos)
+  },
+  cambiarEstado: (id: number, estado: Estado) =>
+    pedir<Postulacion>(`/postulaciones/${id}/estado`, 'PATCH', { estado }),
 }
 
 /** "Java,  SQL\nGit," → ["Java", "SQL", "Git"] */

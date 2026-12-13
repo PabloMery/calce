@@ -5,8 +5,11 @@ import cl.calce.servicio.CalceService;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.util.List;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
@@ -62,11 +65,29 @@ public class CalceController {
     @PostMapping(value = "/postulaciones/{id}/envio", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public PostulacionSalida registrarEnvio(@PathVariable Long id,
                                             @RequestParam Long cvId,
-                                            @RequestParam MultipartFile pdf) throws IOException {
-        if (pdf.isEmpty()) {
+                                            @RequestParam(required = false) MultipartFile pdf) throws IOException {
+        if (pdf != null && pdf.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El PDF está vacío");
         }
-        return servicio.registrarEnvio(id, cvId, pdf.getBytes());
+        return servicio.registrarEnvio(id, cvId, pdf == null ? null : pdf.getBytes());
+    }
+
+    @GetMapping("/cvs/{id}/pdf")
+    public ResponseEntity<byte[]> pdfDeCv(@PathVariable Long id) {
+        return descarga(servicio.pdfDeCv(id));
+    }
+
+    @GetMapping("/postulaciones/{id}/pdf")
+    public ResponseEntity<byte[]> pdfEnviado(@PathVariable Long id) {
+        return descarga(servicio.pdfEnviado(id));
+    }
+
+    private ResponseEntity<byte[]> descarga(Archivo archivo) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(archivo.nombre()).build().toString())
+                .body(archivo.datos());
     }
 
     @PatchMapping("/postulaciones/{id}/estado")

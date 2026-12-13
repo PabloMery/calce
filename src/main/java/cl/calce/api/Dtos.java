@@ -25,7 +25,7 @@ public final class Dtos {
                               Set<String> teFalta, Long cvReutilizable) { }
 
     public record CvEntrada(@NotNull BaseCv base, @NotNull Map<String, Object> contenido,
-                            @NotNull Set<@NotNull String> cubre) { }
+                            Set<@NotNull String> cubre) { } // sin "cubre", se deduce del texto
 
     public record CvSalida(Long id, BaseCv base, Set<String> cubre, boolean desactualizado) { }
 
@@ -35,7 +35,9 @@ public final class Dtos {
                                 @NotBlank String texto) { }
 
     public record PostulacionSalida(Long id, String titulo, String empresa, String url,
-                                    Estado estado, Instant enviadaEn) { }
+                                    Estado estado, Instant enviadaEn, Long cvId) { }
+
+    public record Archivo(String nombre, byte[] datos) { }
 
     public record CambioEstado(@NotNull Estado estado) { }
 }
