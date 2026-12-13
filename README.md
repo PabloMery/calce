@@ -18,6 +18,8 @@ JDK 21, Maven 3.9 y Docker.
 | POST / GET `/api/cvs` | Registra o lista tus CV |
 | POST / GET `/api/postulaciones` | Guarda o lista postulaciones |
 | POST `/api/postulaciones/{id}/envio` | Registra el envío con su CV y PDF |
+| GET `/api/cvs/{id}/pdf` | Descarga un CV en PDF |
+| GET `/api/postulaciones/{id}/pdf` | Descarga el PDF que se envió |
 | PATCH `/api/postulaciones/{id}/estado` | ENTREVISTA, RECHAZADA o ACEPTADA |
 
 ## Límites actuales

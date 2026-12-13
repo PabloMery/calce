@@ -1,5 +1,6 @@
 package cl.calce.api;
 
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -56,7 +57,7 @@ class ApiTest {
     void rechazaUnCvConHabilidadesQueNoTienes() throws Exception {
         perfil();
 
-        json("/api/cvs", "{\"base\": \"QA\", \"contenido\": {}, \"cubre\": [\"docker\"]}")
+        json("/api/cvs", "{\"base\": \"QA\", \"contenido\": {\"nombre\": \"Prueba\"}, \"cubre\": [\"docker\"]}")
                 .andExpect(status().isConflict());
     }
 
@@ -79,7 +80,7 @@ class ApiTest {
     void registraElEnvioYElAvance() throws Exception {
         perfil();
         Number cv = idDe(json("/api/cvs",
-                "{\"base\": \"FULLSTACK\", \"contenido\": {}, \"cubre\": [\"java\"]}"));
+                "{\"base\": \"FULLSTACK\", \"contenido\": {\"nombre\": \"Prueba\"}, \"cubre\": [\"java\"]}"));
         Number id = idDe(json("/api/postulaciones", "{\"titulo\": \"Dev\", \"texto\": \"Java\"}"));
 
         mvc.perform(multipart("/api/postulaciones/{id}/envio", id)
@@ -91,6 +92,27 @@ class ApiTest {
         estado(id, "ENTREVISTA")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("ENTREVISTA"));
+    }
+
+    @Test
+    void generaElPdfYLoGuardaAlEnviar() throws Exception {
+        perfil();
+        Number cv = idDe(json("/api/cvs", "{\"base\": \"QA\", \"contenido\": "
+                + "{\"nombre\": \"Ana Pérez\", \"titulo\": \"Java, SQL y Docker\"}}"));
+        Number id = idDe(json("/api/postulaciones", "{\"titulo\": \"Dev\", \"texto\": \"Java\"}"));
+
+        // "cubre" se dedujo del texto: Docker queda fuera porque no está en el perfil
+        mvc.perform(get("/api/cvs"))
+                .andExpect(jsonPath("$[0].cubre.length()").value(2));
+        mvc.perform(get("/api/cvs/{id}/pdf", cv))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(content().string(startsWith("%PDF")));
+
+        mvc.perform(multipart("/api/postulaciones/{id}/envio", id).param("cvId", cv.toString()))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/postulaciones/{id}/pdf", id))
+                .andExpect(content().string(startsWith("%PDF")));
     }
 
     private void perfil() throws Exception {

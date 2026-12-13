@@ -8,6 +8,7 @@ import cl.calce.repositorio.*;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,10 +65,18 @@ public class CalceService {
 
     public CvSalida guardarCv(CvEntrada entrada) {
         Perfil perfil = perfilActual();
-        Set<String> cubre = extractor.normalizar(entrada.cubre());
-        if (!perfil.getHabilidades().containsAll(cubre)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "El CV menciona habilidades que no están en tu perfil");
+        PlantillaCv.html(entrada.contenido()); // falla ahora, no al descargar
+        Set<String> cubre;
+        if (entrada.cubre() == null) {
+            // solo cuenta lo que además está en tu perfil
+            cubre = new TreeSet<>(extractor.extraer(PlantillaCv.textoPlano(entrada.contenido())));
+            cubre.retainAll(perfil.getHabilidades());
+        } else {
+            cubre = extractor.normalizar(entrada.cubre());
+            if (!perfil.getHabilidades().containsAll(cubre)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El CV menciona habilidades que no están en tu perfil");
+            }
         }
         Cv cv = cvs.save(new Cv(perfil, entrada.base(), entrada.contenido(), cubre));
         return salida(cv, perfil);
@@ -96,11 +105,30 @@ public class CalceService {
         return postulaciones.findAll().stream().map(this::salida).toList();
     }
 
+    @Transactional(readOnly = true)
+    public Archivo pdfDeCv(Long cvId) {
+        Cv cv = buscarCv(cvId);
+        return new Archivo(PlantillaCv.nombreArchivo(cv.getContenido(), cv.getBase()),
+                GeneradorPdf.generar(cv.getContenido()));
+    }
+
+    /** El PDF exacto que quedó registrado al enviar. */
+    @Transactional(readOnly = true)
+    public Archivo pdfEnviado(Long id) {
+        Postulacion p = buscar(id);
+        if (p.getPdfEnviado() == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Todavía no se ha enviado");
+        }
+        return new Archivo(PlantillaCv.nombreArchivo(p.getCv().getContenido(), p.getCv().getBase()),
+                p.getPdfEnviado());
+    }
+
+    /** Si no se sube un PDF, se guarda el generado a partir del CV. */
     public PostulacionSalida registrarEnvio(Long id, Long cvId, byte[] pdf) {
         Postulacion postulacion = buscar(id);
-        Cv cv = cvs.findById(cvId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe ese CV"));
-        postulacion.marcarEnviada(cv, pdf, Instant.now());
+        Cv cv = buscarCv(cvId);
+        postulacion.marcarEnviada(cv, pdf != null ? pdf : GeneradorPdf.generar(cv.getContenido()),
+                Instant.now());
         return salida(postulacion);
     }
 
@@ -113,6 +141,11 @@ public class CalceService {
     private Perfil perfilActual() {
         return perfiles.findFirstByOrderByIdAsc().orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Primero guarda tu perfil"));
+    }
+
+    private Cv buscarCv(Long id) {
+        return cvs.findById(id).orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe ese CV"));
     }
 
     private Postulacion buscar(Long id) {
@@ -132,6 +165,7 @@ public class CalceService {
     private PostulacionSalida salida(Postulacion p) {
         Oferta o = p.getOferta();
         return new PostulacionSalida(p.getId(), o.getTitulo(), o.getEmpresa(), o.getUrl(),
-                p.getEstado(), p.getEnviadaEn());
+                p.getEstado(), p.getEnviadaEn(),
+                p.getCv() == null ? null : p.getCv().getId());
     }
 }

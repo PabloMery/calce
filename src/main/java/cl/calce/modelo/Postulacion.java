@@ -53,5 +53,6 @@ public class Postulacion {
     public Long getId() { return id; }
     public Estado getEstado() { return estado; }
     public Cv getCv() { return cv; }
+    public byte[] getPdfEnviado() { return pdfEnviado == null ? null : pdfEnviado.clone(); }
     public Instant getEnviadaEn() { return enviadaEn; }
 }

@@ -1,11 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, ErrorApi, separarHabilidades, type Comparacion, type Oferta } from './api'
+import { MisDatos } from './MisDatos'
 
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : 'Algo salió mal.')
 
 export function Panel() {
   const [oferta, setOferta] = useState<Oferta | null>(null)
   const [versionPerfil, setVersionPerfil] = useState(0)
+  const [versionDatos, setVersionDatos] = useState(0)
+  const [sugerido, setSugerido] = useState<number | null>(null)
+  const recargar = () => setVersionDatos((v) => v + 1)
 
   useEffect(() => {
     chrome.storage.session.get('oferta').then((d) => setOferta((d.oferta as Oferta) ?? null))
@@ -21,16 +25,23 @@ export function Panel() {
       <h1>Calce</h1>
       {oferta ? (
         // la key reinicia el formulario y los resultados al elegir otra oferta
-        <VistaOferta key={oferta.url + oferta.texto} oferta={oferta} versionPerfil={versionPerfil} />
+        <VistaOferta key={oferta.url + oferta.texto} oferta={oferta} versionPerfil={versionPerfil}
+          alComparar={setSugerido} alGuardar={recargar} />
       ) : (
         <p>Selecciona el texto de una oferta, haz clic derecho y elige <b>Comparar con Calce</b>.</p>
       )}
-      <MiPerfil alGuardar={() => setVersionPerfil((v) => v + 1)} />
+      <MisDatos version={versionDatos} sugerido={sugerido} alCambiar={recargar} />
+      <MiPerfil alGuardar={() => { setVersionPerfil((v) => v + 1); recargar() }} />
     </main>
   )
 }
 
-function VistaOferta({ oferta, versionPerfil }: { oferta: Oferta; versionPerfil: number }) {
+function VistaOferta({ oferta, versionPerfil, alComparar, alGuardar }: {
+  oferta: Oferta
+  versionPerfil: number
+  alComparar: (cvSugerido: number | null) => void
+  alGuardar: () => void
+}) {
   const [resultado, setResultado] = useState<Comparacion | null>(null)
   const [error, setError] = useState('')
   const [titulo, setTitulo] = useState(oferta.titulo)
@@ -41,8 +52,13 @@ function VistaOferta({ oferta, versionPerfil }: { oferta: Oferta; versionPerfil:
   useEffect(() => {
     let vigente = true
     setError('')
+    alComparar(null)
     api.comparar(oferta.texto)
-      .then((r) => vigente && setResultado(r))
+      .then((r) => {
+        if (!vigente) return
+        setResultado(r)
+        alComparar(r.cvReutilizable)
+      })
       .catch((e) => {
         if (!vigente) return
         setResultado(null)
@@ -58,6 +74,7 @@ function VistaOferta({ oferta, versionPerfil }: { oferta: Oferta; versionPerfil:
     try {
       await api.guardarPostulacion({ ...oferta, titulo, empresa })
       setAviso('Postulación guardada.')
+      alGuardar()
     } catch (e) {
       setAviso(e instanceof ErrorApi && e.status === 409 ? 'Ya guardaste esta oferta.' : mensaje(e))
     } finally {
