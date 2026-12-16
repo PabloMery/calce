@@ -22,6 +22,7 @@ public class ExtractorRequisitos {
         agregar("entity framework", "entity framework");
         agregar("python", "python");
         agregar("django", "django");
+        agregar("fastapi", "fastapi", "fast api");
         agregar("javascript", "javascript");
         agregar("typescript", "typescript");
         agregar("html", "html", "html5");

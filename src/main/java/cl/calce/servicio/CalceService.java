@@ -97,13 +97,24 @@ public class CalceService {
     }
 
     public PostulacionSalida guardarPostulacion(OfertaEntrada e) {
-        String url = e.url() == null || e.url().isBlank() ? null : e.url().strip();
+        String url = limpiar(e.url());
         if (url != null && ofertas.existsByUrl(url)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya guardaste esta oferta");
         }
         Oferta oferta = ofertas.save(new Oferta(e.titulo(), e.empresa(), url, e.texto(),
                 extractor.extraer(e.texto())));
         return salida(postulaciones.save(new Postulacion(oferta)));
+    }
+
+    public PostulacionSalida editarPostulacion(Long id, PostulacionCambios c) {
+        Postulacion postulacion = buscar(id);
+        Oferta oferta = postulacion.getOferta();
+        String url = limpiar(c.url());
+        if (url != null && ofertas.existsByUrlAndIdNot(url, oferta.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Otra postulación ya tiene ese enlace");
+        }
+        oferta.corregir(c.titulo(), c.empresa(), url);
+        return salida(postulacion);
     }
 
     @Transactional(readOnly = true)
@@ -142,6 +153,10 @@ public class CalceService {
         Postulacion postulacion = buscar(id);
         postulacion.cambiarEstado(estado);
         return salida(postulacion);
+    }
+
+    private static String limpiar(String url) {
+        return url == null || url.isBlank() ? null : url.strip();
     }
 
     private Perfil perfilActual() {

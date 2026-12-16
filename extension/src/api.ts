@@ -86,6 +86,8 @@ export const api = {
   listarCvs: () => pedir<Cv[]>('/cvs'),
   borrarCvDesactualizados: () => pedir<{ borrados: number }>('/cvs/desactualizados', 'DELETE'),
   listarPostulaciones: () => pedir<Postulacion[]>('/postulaciones'),
+  editarPostulacion: (id: number, cambios: { titulo: string; empresa: string; url: string }) =>
+    pedir<Postulacion>(`/postulaciones/${id}`, 'PUT', cambios),
   enviar: (id: number, cvId: number) => {
     const datos = new FormData()
     datos.set('cvId', String(cvId))

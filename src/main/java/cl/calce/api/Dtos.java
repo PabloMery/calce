@@ -36,6 +36,10 @@ public final class Dtos {
                                 String url,
                                 @NotBlank String texto) { }
 
+    public record PostulacionCambios(@NotBlank @Size(max = 200) String titulo,
+                                     @Size(max = 200) String empresa,
+                                     String url) { }
+
     public record PostulacionSalida(Long id, String titulo, String empresa, String url,
                                     Estado estado, Instant enviadaEn, Long cvId) { }
 
