@@ -99,3 +99,9 @@ export const api = {
 export function separarHabilidades(texto: string): string[] {
   return texto.split(/[,\n]/).map((h) => h.trim()).filter(Boolean)
 }
+
+/** Suma lo escrito a la lista, sin repetir aunque cambien las mayúsculas. */
+export function agregarHabilidades(actuales: string[], texto: string): string[] {
+  return separarHabilidades(texto).reduce((lista, nueva) =>
+    lista.some((h) => h.toLowerCase() === nueva.toLowerCase()) ? lista : [...lista, nueva], actuales)
+}

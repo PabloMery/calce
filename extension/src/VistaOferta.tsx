@@ -33,6 +33,7 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
   const [fallo, setFallo] = useState(false)
   const [titulo, setTitulo] = useState(oferta.titulo)
   const [empresa, setEmpresa] = useState('')
+  const [url, setUrl] = useState(oferta.url)
   const [aviso, setAviso] = useState('')
   const [guardando, setGuardando] = useState(false)
 
@@ -59,7 +60,7 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
     setGuardando(true)
     setAviso('')
     try {
-      await api.guardarPostulacion({ ...oferta, titulo, empresa })
+      await api.guardarPostulacion({ ...oferta, titulo, empresa, url })
       setAviso('Postulación guardada.')
       alGuardar()
     } catch (e) {
@@ -88,6 +89,9 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
         </label>
         <label>Empresa
           <input value={empresa} onChange={(e) => setEmpresa(e.target.value)} maxLength={200} />
+        </label>
+        <label>Enlace de la oferta
+          <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" />
         </label>
         <div className="fila">
           <button disabled={guardando}>Guardar postulación</button>
