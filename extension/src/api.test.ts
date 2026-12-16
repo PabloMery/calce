@@ -1,11 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, enlaceSeguro, etiquetaBase, separarHabilidades } from './api'
+import { agregarHabilidades, api, enlaceSeguro, etiquetaBase, separarHabilidades } from './api'
 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('separarHabilidades', () => {
   it('separa por comas o líneas e ignora vacíos', () => {
     expect(separarHabilidades('Java,  Spring Boot\nSQL, ,')).toEqual(['Java', 'Spring Boot', 'SQL'])
+  })
+})
+
+describe('agregarHabilidades', () => {
+  it('suma las nuevas sin repetir', () => {
+    expect(agregarHabilidades(['java'], 'Java, Figma, figma')).toEqual(['java', 'Figma'])
+    expect(agregarHabilidades(['java'], '  ')).toEqual(['java'])
   })
 })
 

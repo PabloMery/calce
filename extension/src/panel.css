@@ -116,6 +116,24 @@ button:disabled { opacity: .5; cursor: default; filter: none; }
 .secundario { color: var(--texto); background: transparent; border-color: var(--borde); }
 .peligro { color: var(--error); background: transparent; border-color: var(--error); }
 .confirmar { display: grid; gap: 8px; }
+.agregar { display: flex; gap: 6px; margin-top: -7px; }
+.habilidades { display: flex; flex-wrap: wrap; gap: 5px; }
+.habilidades button {
+  position: relative; min-height: 26px; padding: 2px 9px; border-radius: 4px; font-weight: 400;
+  color: var(--texto); background: var(--superficie); border-color: var(--borde);
+}
+.habilidades button::after {
+  content: "✕"; position: absolute; top: -8px; right: -6px; display: none; place-items: center;
+  width: 17px; height: 17px; border: 1px solid; border-radius: 50%;
+  background: var(--error-fondo); color: var(--error); font-size: 10px; font-weight: 700;
+}
+.habilidades button:is(:hover, :focus-visible) { filter: none; border-color: var(--error); background: var(--error-fondo); }
+.habilidades button:is(:hover, :focus-visible)::after { display: grid; }
+/* sin mouse no hay "pasar por encima": la ✕ queda siempre a la vista */
+@media (hover: none) {
+  .habilidades { gap: 10px; }
+  .habilidades button::after { display: grid; }
+}
 .fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 [role='status']:empty { display: none; }
 
