@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, etiquetaBase, separarHabilidades } from './api'
+import { api, enlaceSeguro, etiquetaBase, separarHabilidades } from './api'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -12,6 +12,14 @@ describe('separarHabilidades', () => {
 describe('etiquetaBase', () => {
   it('muestra un nombre legible para cada tipo de CV', () => {
     expect(['QA', 'FULLSTACK', 'GENERAL'].map((b) => etiquetaBase(b as 'QA'))).toEqual(['QA', 'Full Stack', 'General'])
+  })
+})
+
+describe('enlaceSeguro', () => {
+  it('solo acepta direcciones web', () => {
+    expect(enlaceSeguro('https://ejemplo.cl/1')).toBe('https://ejemplo.cl/1')
+    expect(enlaceSeguro('javascript:alert(1)')).toBeNull()
+    expect(enlaceSeguro(null)).toBeNull()
   })
 })
 

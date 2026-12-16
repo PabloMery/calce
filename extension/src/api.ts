@@ -20,6 +20,8 @@ export interface Postulacion {
   id: number
   titulo: string
   empresa: string | null
+  url: string | null
+  enviadaEn: string | null
   estado: Estado
   cvId: number | null
 }
@@ -32,6 +34,11 @@ export class ErrorApi extends Error {
     super(mensaje)
   }
 }
+
+export const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'Algo salió mal.')
+
+/** La dirección viene de una página ajena: solo se enlaza si es web (nunca "javascript:"). */
+export const enlaceSeguro = (url: string | null) => (url && /^https?:\/\//i.test(url) ? url : null)
 
 const MENSAJES: Record<number, string> = {
   0: 'No pude conectar con el backend. ¿Está corriendo mvn spring-boot:run?',
