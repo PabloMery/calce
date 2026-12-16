@@ -2,6 +2,7 @@ package cl.calce.api;
 
 import cl.calce.api.Dtos.*;
 import cl.calce.servicio.CalceService;
+import cl.calce.servicio.PlantillaCv;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.util.List;
@@ -44,6 +45,12 @@ public class CalceController {
     @ResponseStatus(HttpStatus.CREATED)
     public CvDetalle guardarCv(@Valid @RequestBody CvEntrada entrada) {
         return servicio.guardarCv(entrada);
+    }
+
+    /** Cómo se vería el CV, sin guardarlo. */
+    @PostMapping("/cvs/vista-previa")
+    public VistaPrevia vistaPrevia(@Valid @RequestBody CvCambios cambios) {
+        return new VistaPrevia(PlantillaCv.html(cambios.contenido()));
     }
 
     @GetMapping("/cvs/{id}")

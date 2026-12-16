@@ -234,6 +234,16 @@ class ApiTest {
     }
 
     @Test
+    void muestraLaVistaPreviaSinGuardar() throws Exception {
+        perfil();
+
+        json("/api/cvs/vista-previa", "{\"contenido\": {\"nombre\": \"Ana <b>\"}}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.html").value(containsString("<h1>Ana &lt;b&gt;</h1>")));
+        mvc.perform(get("/api/cvs")).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     void unCvAdaptadoNoDesactualizaAlBase() throws Exception {
         perfil();
         idDe(json("/api/cvs", cv("Java")));

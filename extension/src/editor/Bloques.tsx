@@ -34,7 +34,7 @@ export function Bloques<T>({ id, nombre, items, alCambiar, alQuitar, children }:
           <button type="button" id={`${propio}-bajar`} className="secundario" disabled={i === items.length - 1}
             aria-label={`Bajar ${etiqueta}`} onClick={() => mover(i, 1)}>↓ Bajar</button>
           <button type="button" className="peligro" aria-label={`Quitar ${etiqueta}`}
-            onClick={() => alQuitar(items.filter((_, j) => j !== i))}>Quitar</button>
+            onClick={() => alQuitar(items.filter((_, j) => j !== i))}>Quitar {nombre.toLowerCase()}</button>
         </div>
       </fieldset>
     )

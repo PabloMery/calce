@@ -34,6 +34,7 @@ Restaurar **reemplaza** los datos actuales por los del respaldo:
 | POST `/api/comparaciones` | Compara una oferta sin guardarla |
 | POST / GET `/api/cvs` | Crea o lista tus CV |
 | GET / PUT `/api/cvs/{id}` | Muestra o edita un CV |
+| POST `/api/cvs/vista-previa` | Muestra cómo se vería un CV, sin guardarlo |
 | DELETE `/api/cvs/desactualizados` | Borra los CV desactualizados que ninguna postulación usa |
 | POST / GET `/api/postulaciones` | Guarda o lista postulaciones |
 | POST `/api/postulaciones/{id}/envio` | Registra el envío con su CV y PDF |

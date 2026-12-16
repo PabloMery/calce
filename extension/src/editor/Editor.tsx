@@ -1,15 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   api, avisarCambio, BASES, etiquetaBase, mensajeDe, urlPdfCv, type BaseCv, type ContenidoCv, type Seccion,
 } from '../api'
 import { Bloques } from './Bloques'
-
-const seccion = (titulo: string): Seccion => ({ titulo, parrafos: [], categorias: [], entradas: [] })
-
-const NUEVO: ContenidoCv = {
-  nombre: '', titulo: '', contacto: [],
-  secciones: ['RESUMEN', 'COMPETENCIAS TÉCNICAS', 'EXPERIENCIA', 'PROYECTOS', 'EDUCACIÓN'].map(seccion),
-}
+import { estaVacia, NUEVO, PISTAS_CONTACTO, seccion, tipoDeEntrada } from './contenido'
+import { VistaPrevia } from './VistaPrevia'
 
 /** Crea un CV (sin id) o edita uno guardado. */
 export function Editor({ id: idInicial }: { id: number | null }) {
@@ -21,7 +16,11 @@ export function Editor({ id: idInicial }: { id: number | null }) {
   const [guardando, setGuardando] = useState(false)
   const [aviso, setAviso] = useState('')
   const [error, setError] = useState('')
+  const botonDeshacer = useRef<HTMLButtonElement>(null)
   const hayCambios = contenido !== guardado
+
+  // el botón que se usó para quitar ya no existe: el foco pasa a "Deshacer"
+  useEffect(() => { if (quitado) botonDeshacer.current?.focus() }, [quitado])
 
   useEffect(() => {
     let vigente = true
@@ -80,53 +79,57 @@ export function Editor({ id: idInicial }: { id: number | null }) {
   return (
     <main className="editor">
       <h1>{id === null ? 'Nuevo CV' : `CV ${etiquetaBase(base)} n.º ${id}`}</h1>
-      <form onSubmit={guardar}>
-        {id === null && (
-          <label>Tipo
-            <select value={base} onChange={(e) => setBase(e.target.value as BaseCv)}>
-              {BASES.map((b) => <option key={b} value={b}>{etiquetaBase(b)}</option>)}
-            </select>
-            <small>Si ya tienes uno de este tipo, el nuevo lo reemplaza en las sugerencias.</small>
-          </label>
-        )}
-        <label>Nombre
-          <input value={contenido.nombre} onChange={(e) => cambiar({ nombre: e.target.value })} required />
-        </label>
-        <label>Título profesional
-          <input value={contenido.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} />
-        </label>
-        <Lineas etiqueta="Contacto" ayuda="Un dato por línea: correo, teléfono, enlaces."
-          valor={contenido.contacto} alCambiar={(contacto) => cambiar({ contacto })} />
-
-        <Bloques id="seccion" nombre="Sección" items={contenido.secciones}
-          alCambiar={(secciones) => cambiar({ secciones })} alQuitar={(secciones) => quitar({ secciones })}>
-          {(s, cambiarSeccion, idSeccion) => (
-            <CamposSeccion s={s} id={idSeccion} alCambiar={cambiarSeccion}
-              alQuitar={(cambios) => quitar({
-                secciones: contenido.secciones.map((x) => (x === s ? { ...x, ...cambios } : x)),
-              })} />
+      <div className="columnas">
+        <form onSubmit={guardar}>
+          {id === null && (
+            <label>Tipo
+              <select value={base} onChange={(e) => setBase(e.target.value as BaseCv)}>
+                {BASES.map((b) => <option key={b} value={b}>{etiquetaBase(b)}</option>)}
+              </select>
+              <small>Si ya tienes uno de este tipo, el nuevo lo reemplaza en las sugerencias.</small>
+            </label>
           )}
-        </Bloques>
-        <button type="button" className="secundario"
-          onClick={() => cambiar({ secciones: [...contenido.secciones, seccion('')] })}>Agregar sección</button>
+          <label>Nombre
+            <input value={contenido.nombre} onChange={(e) => cambiar({ nombre: e.target.value })} required />
+          </label>
+          <label>Título profesional
+            <input value={contenido.titulo} onChange={(e) => cambiar({ titulo: e.target.value })} />
+          </label>
+          <Contacto datos={contenido.contacto} alCambiar={(contacto) => cambiar({ contacto })}
+            alQuitar={(contacto) => quitar({ contacto })} />
 
-        <div className="acciones">
-          {error && <p className="error" role="alert">{error}</p>}
-          <div className="fila">
-            <button disabled={guardando || (id !== null && !hayCambios)}>Guardar CV</button>
-            {quitado && (
-              <button type="button" className="secundario" autoFocus
-                onClick={() => { setContenido(quitado); setQuitado(null) }}>Deshacer quitar</button>
+          <Bloques id="seccion" nombre="Sección" items={contenido.secciones}
+            alCambiar={(secciones) => cambiar({ secciones })} alQuitar={(secciones) => quitar({ secciones })}>
+            {(s, cambiarSeccion, idSeccion) => (
+              <CamposSeccion s={s} id={idSeccion} alCambiar={cambiarSeccion}
+                alQuitar={(cambios) => quitar({
+                  secciones: contenido.secciones.map((x) => (x === s ? { ...x, ...cambios } : x)),
+                })} />
             )}
-            {id !== null && (
-              <a href={urlPdfCv(id)} target="_blank" rel="noreferrer">
-                {hayCambios ? 'Ver PDF de lo último guardado' : 'Ver PDF'}
-              </a>
-            )}
-            <span role="status">{aviso || (hayCambios ? 'Tienes cambios sin guardar.' : '')}</span>
+          </Bloques>
+          <button type="button" className="secundario"
+            onClick={() => cambiar({ secciones: [...contenido.secciones, seccion('')] })}>Agregar sección</button>
+
+          <div className="acciones">
+            {error && <p className="error" role="alert">{error}</p>}
+            <div className="fila">
+              <button disabled={guardando || (id !== null && !hayCambios)}>Guardar CV</button>
+              {quitado && (
+                <button type="button" className="secundario" ref={botonDeshacer}
+                  onClick={() => { setContenido(quitado); setQuitado(null) }}>Deshacer</button>
+              )}
+              {id !== null && (
+                <a href={urlPdfCv(id)} target="_blank" rel="noreferrer">
+                  {hayCambios ? 'Ver PDF de lo último guardado' : 'Ver PDF'}
+                </a>
+              )}
+              <a className="ir-a-vista" href="#vista">Ir a la vista previa</a>
+              <span role="status">{aviso || (hayCambios ? 'Tienes cambios sin guardar.' : '')}</span>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+        <VistaPrevia contenido={contenido} />
+      </div>
     </main>
   )
 }
@@ -137,7 +140,8 @@ function CamposSeccion({ s, id, alCambiar, alQuitar }: {
   alCambiar: (cambios: Partial<Seccion>) => void
   alQuitar: (cambios: Partial<Seccion>) => void
 }) {
-  const vacia = !s.parrafos.length && !s.categorias.length && !s.entradas.length
+  const vacia = estaVacia(s)
+  const tipo = tipoDeEntrada(s.titulo)
   return (
     <>
       <label>Título de la sección
@@ -161,15 +165,15 @@ function CamposSeccion({ s, id, alCambiar, alQuitar }: {
           </>
         )}
       </Bloques>
-      <Bloques id={`${id}-entrada`} nombre="Entrada" items={s.entradas}
+      <Bloques id={`${id}-entrada`} nombre={tipo.nombre} items={s.entradas}
         alCambiar={(entradas) => alCambiar({ entradas })} alQuitar={(entradas) => alQuitar({ entradas })}>
         {(e, cambiar) => (
           <>
-            <label>Cargo, proyecto o título
+            <label>{tipo.titulo}
               <input value={e.titulo} required onChange={(ev) => cambiar({ titulo: ev.target.value })} />
             </label>
             <label>Detalle
-              <input value={e.detalle} placeholder="Empresa, fechas, tecnologías"
+              <input value={e.detalle} placeholder={tipo.detalle}
                 onChange={(ev) => cambiar({ detalle: ev.target.value })} />
             </label>
             <Lineas etiqueta="Logros" ayuda="Uno por línea; cada línea es una viñeta."
@@ -192,12 +196,43 @@ function CamposSeccion({ s, id, alCambiar, alQuitar }: {
         {(vacia || s.entradas.length > 0) && (
           <button type="button" className="secundario"
             onClick={() => alCambiar({ entradas: [...s.entradas, { titulo: '', detalle: '', logros: [] }] })}>
-            Agregar entrada
+            Agregar {tipo.nombre.toLowerCase()}
           </button>
         )}
+        {!vacia && (
+          <button type="button" className="secundario"
+            onClick={() => alQuitar({ parrafos: [], categorias: [], entradas: [] })}>← Elegir otro tipo</button>
+        )}
       </div>
-      {vacia && <small>Vacía: no aparecerá en el PDF.</small>}
+      {vacia && (
+        <small>Elige qué va aquí. Texto: párrafos. Categoría: una lista con nombre, como «Lenguajes: Java, SQL».
+          Mientras esté vacía, no aparece en el PDF.</small>
+      )}
     </>
+  )
+}
+
+function Contacto({ datos, alCambiar, alQuitar }: {
+  datos: string[]; alCambiar: (datos: string[]) => void; alQuitar: (datos: string[]) => void
+}) {
+  return (
+    <fieldset className="bloque">
+      <legend>Contacto</legend>
+      {datos.map((dato, i) => (
+        <div key={i} className="agregar">
+          <input aria-label={`Dato de contacto ${i + 1}`} value={dato}
+            placeholder={PISTAS_CONTACTO[i] ?? 'Otro dato o enlace'}
+            onChange={(e) => alCambiar(datos.map((d, j) => (j === i ? e.target.value : d)))} />
+          <button type="button" className="peligro" title="Quitar" aria-label={`Quitar dato de contacto ${i + 1}`}
+            onClick={() => alQuitar(datos.filter((_, j) => j !== i))}>✕</button>
+        </div>
+      ))}
+      <div className="fila">
+        <button type="button" className="secundario" onClick={() => alCambiar([...datos, ''])}>
+          Agregar dato de contacto
+        </button>
+      </div>
+    </fieldset>
   )
 }
 

@@ -23,6 +23,8 @@ public final class PlantillaCv {
             p { margin: 0 0 1pt; }
             ul { margin: 1pt 0 4pt; padding-left: 16pt; }
             .entrada { page-break-inside: avoid; }
+            /* solo la vista previa: en el PDF los márgenes los pone @page */
+            @media screen { body { margin: 0.45in 0.6in; background: #fff; } }
             """;
 
     public static String html(ContenidoCv cv) {

@@ -91,6 +91,7 @@ export const api = {
   verCv: (id: number) => pedir<CvDetalle>(`/cvs/${id}`),
   crearCv: (base: BaseCv, contenido: ContenidoCv) => pedir<CvDetalle>('/cvs', 'POST', { base, contenido }),
   editarCv: (id: number, contenido: ContenidoCv) => pedir<CvDetalle>(`/cvs/${id}`, 'PUT', { contenido }),
+  vistaPrevia: (contenido: ContenidoCv) => pedir<{ html: string }>('/cvs/vista-previa', 'POST', { contenido }),
   borrarCvDesactualizados: () => pedir<{ borrados: number }>('/cvs/desactualizados', 'DELETE'),
   listarPostulaciones: () => pedir<Postulacion[]>('/postulaciones'),
   editarPostulacion: (id: number, cambios: { titulo: string; empresa: string; url: string }) =>
