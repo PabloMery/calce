@@ -2,15 +2,21 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { Calce } from './Calce'
 
-describe('Calce', () => {
-  it('muestra un tramo por requisito y llena los que se cumplen', () => {
-    const html = renderToStaticMarkup(<Calce resultado={{
-      requisitos: ['docker', 'java', 'sql'], cumples: ['java', 'sql'], teFalta: ['docker'], sugerencia: null,
-    }} />)
+const resultado = { requisitos: ['docker', 'java', 'sql'], cumples: ['java', 'sql'], teFalta: ['docker'], sugerencia: null }
+const texto = (html: string) => html.replace(/<\/li>/g, '\n').replace(/<[^>]+>/g, '')
 
-    expect(html).toContain('2 de 3')
-    expect(html.match(/<span/g)).toHaveLength(3)
-    expect(html.match(/class="lleno"/g)).toHaveLength(2)
+describe('Calce', () => {
+  it('dice de cada requisito si está en el CV, si falta ahí o si no lo tienes', () => {
+    const html = texto(renderToStaticMarkup(<Calce resultado={resultado} menciona={['java']} />))
+
+    expect(html).toContain('Cumples 2 de 3')
+    expect(html).toContain('java ✓ En tu CV')
+    expect(html).toContain('sql + Falta en tu CV')
+    expect(html).toContain('docker ✕ No la tienes')
+  })
+
+  it('sin un CV que comparar, se refiere al perfil', () => {
+    expect(texto(renderToStaticMarkup(<Calce resultado={resultado} />))).toContain('java ✓ En tu perfil')
   })
 
   it('lo explica cuando la oferta no menciona tecnologías conocidas', () => {

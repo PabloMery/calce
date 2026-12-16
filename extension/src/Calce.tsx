@@ -1,32 +1,35 @@
 import type { Comparacion } from './api'
 
-/** Cuánto calza el perfil con la oferta: un tramo por requisito y el detalle debajo. */
-export function Calce({ resultado }: { resultado: Comparacion }) {
+const ESTADOS = {
+  si: '✓ En tu CV',
+  perfil: '✓ En tu perfil',
+  falta: '+ Falta en tu CV',
+  no: '✕ No la tienes',
+}
+
+/**
+ * Cada requisito es una pieza con un hueco. Si tu CV lo menciona, la suya encaja; si lo tienes pero
+ * falta en el CV, queda separada; si no está en tu perfil, el hueco queda vacío.
+ * Sin "menciona" se compara con el perfil, porque no hay un CV que mostrar.
+ */
+export function Calce({ resultado, menciona }: { resultado: Comparacion; menciona?: string[] }) {
   const { requisitos, cumples, teFalta } = resultado
   if (requisitos.length === 0) {
     return <p className="vacio">No reconocí tecnologías en este texto. Prueba seleccionando la parte de los requisitos.</p>
   }
+  const estadoDe = (h: string) => (!menciona ? 'perfil' : menciona.includes(h) ? 'si' : 'falta')
   return (
     <div className="calce">
-      <p className="cifra"><b>{cumples.length} de {requisitos.length}</b> requisitos cumplidos</p>
-      <div className="medidor" aria-hidden="true">
-        {requisitos.map((r, i) => <span key={r} className={i < cumples.length ? 'lleno' : ''} />)}
-      </div>
-      <Lista titulo="Cumples" items={cumples} clase="si" />
-      <Lista titulo="Te falta" items={teFalta} clase="no" />
-      <p className="detalle">Calce solo reconoce las tecnologías de su catálogo y las de tu perfil. Revisa también el texto de la oferta.</p>
-    </div>
-  )
-}
-
-function Lista({ titulo, items, clase }: { titulo: string; items: string[]; clase: string }) {
-  if (items.length === 0) return null
-  return (
-    <>
-      <h2>{titulo}</h2>
-      <ul className={`etiquetas ${clase}`}>
-        {items.map((i) => <li key={i}>{i}</li>)}
+      <p className="cifra"><b>Cumples {cumples.length} de {requisitos.length}</b> requisitos</p>
+      <ul className="piezas" aria-label="Requisitos de la oferta">
+        {/* el orden no depende del CV: las filas no saltan mientras escribes */}
+        {[...cumples.map((h) => [h, estadoDe(h)] as const), ...teFalta.map((h) => [h, 'no'] as const)]
+          .map(([habilidad, estado]) => (
+            <li key={habilidad} className={estado}>
+              <span className="hueco">{habilidad}</span> <span className="pieza">{ESTADOS[estado]}</span>
+            </li>
+          ))}
       </ul>
-    </>
+    </div>
   )
 }
