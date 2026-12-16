@@ -64,6 +64,7 @@ export const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'Algo
 /** La dirección viene de una página ajena: solo se enlaza si es web (nunca "javascript:"). */
 export const enlaceSeguro = (url: string | null) => (url && /^https?:\/\//i.test(url) ? url : null)
 
+const BACKEND_ANTIGUO = 'El backend es de una versión anterior. Actualízalo con: docker compose up -d --build'
 const SIN_CONEXION = 'No pude conectar con Calce. Enciéndelo con: docker compose up -d'
 
 async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Promise<T> {
@@ -89,7 +90,12 @@ export const api = {
   verPerfil: () => pedir<Perfil>('/perfil'),
   guardarPerfil: (nombre: string, habilidades: string[]) =>
     pedir<Perfil>('/perfil', 'PUT', { nombre, habilidades }),
-  comparar: (texto: string) => pedir<Comparacion>('/comparaciones', 'POST', { texto }),
+  comparar: async (texto: string) => {
+    const r = await pedir<Comparacion>('/comparaciones', 'POST', { texto })
+    // null es "ningún CV sirve"; si el campo no viene, el backend es anterior a la extensión
+    if (r.sugerencia === undefined) throw new ErrorApi(0, BACKEND_ANTIGUO)
+    return r
+  },
   guardarPostulacion: (datos: Oferta & { empresa: string }) =>
     pedir<{ id: number }>('/postulaciones', 'POST', datos),
   listarCvs: () => pedir<Cv[]>('/cvs'),

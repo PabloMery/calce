@@ -39,7 +39,7 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
   alGuardar: () => void
 }) {
   const [resultado, setResultado] = useState<Comparacion | null>(null)
-  const [fallo, setFallo] = useState(false)
+  const [fallo, setFallo] = useState('')
   const [titulo, setTitulo] = useState(oferta.titulo)
   const [empresa, setEmpresa] = useState('')
   const [url, setUrl] = useState(oferta.url)
@@ -51,12 +51,12 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
     api.comparar(oferta.texto)
       .then((r) => {
         if (!vigente) return
-        setResultado(r); setFallo(false)
+        setResultado(r); setFallo('')
         alComparar(r.sugerencia?.cvId ?? null)
       })
-      .catch(() => {
+      .catch((e) => {
         if (!vigente) return
-        setResultado(null); setFallo(true) // Panel ya muestra el motivo
+        setResultado(null); setFallo(mensajeDe(e))
         alComparar(null)
       })
     return () => { vigente = false }
@@ -84,7 +84,7 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
 
   return (
     <>
-      {!resultado && <p className="vacio">{fallo ? 'No se pudo comparar esta oferta.' : 'Comparando…'}</p>}
+      {!resultado && <p className="vacio">{fallo ? `No se pudo comparar esta oferta. ${fallo}` : 'Comparando…'}</p>}
       {resultado && (
         <Calce resultado={resultado}
           menciona={sugerencia ? resultado.cumples.filter((h) => !sugerencia.faltan.includes(h)) : undefined} />
