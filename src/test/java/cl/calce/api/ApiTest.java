@@ -190,7 +190,7 @@ class ApiTest {
 
         mvc.perform(get("/api/cvs")).andExpect(jsonPath("$[0].desactualizado").value(true));
         json("/api/comparaciones", "{\"texto\": \"Java\"}")
-                .andExpect(jsonPath("$.cvReutilizable").value(nullValue()));
+                .andExpect(jsonPath("$.sugerencia").value(nullValue()));
     }
 
     @Test
@@ -237,9 +237,10 @@ class ApiTest {
     void muestraLaVistaPreviaSinGuardar() throws Exception {
         perfil();
 
-        json("/api/cvs/vista-previa", "{\"contenido\": {\"nombre\": \"Ana <b>\"}}")
+        json("/api/cvs/vista-previa", "{\"contenido\": {\"nombre\": \"Ana <b>\", \"titulo\": \"Java\"}}")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.html").value(containsString("<h1>Ana &lt;b&gt;</h1>")));
+                .andExpect(jsonPath("$.html").value(containsString("<h1>Ana &lt;b&gt;</h1>")))
+                .andExpect(jsonPath("$.menciona[0]").value("java"));
         mvc.perform(get("/api/cvs")).andExpect(jsonPath("$.length()").value(0));
     }
 
@@ -253,6 +254,34 @@ class ApiTest {
                 .andExpect(jsonPath("$[0].desactualizado").value(false))
                 .andExpect(jsonPath("$[1].adaptado").value(true))
                 .andExpect(jsonPath("$[1].desactualizado").value(false));
+    }
+
+    @Test
+    void sugiereElCvAdaptadoYExplicaQueLeFalta() throws Exception {
+        perfil("Java", "SQL", "Git");
+        idDe(json("/api/cvs", cv("Java")));
+        Number adaptado = idDe(json("/api/cvs", cv("Java y SQL").replace("{\"base\"", "{\"adaptado\": true, \"base\"")));
+
+        json("/api/comparaciones", "{\"texto\": \"Java, SQL, Git y Docker\"}")
+                .andExpect(jsonPath("$.sugerencia.cvId").value(adaptado))
+                .andExpect(jsonPath("$.sugerencia.faltan.length()").value(1))
+                .andExpect(jsonPath("$.sugerencia.faltan[0]").value("git"));
+    }
+
+    @Test
+    void cuentaLasHabilidadesQueNoEstanEnElCatalogo() throws Exception {
+        perfil("Java");
+        Number id = idDe(json("/api/cvs", cv("Java y Figma")));
+        perfil("Java", "Figma"); // el CV ya la mencionaba
+
+        json("/api/comparaciones", "{\"texto\": \"Diseño en Figma\"}")
+                .andExpect(jsonPath("$.cumples[0]").value("figma"))
+                .andExpect(jsonPath("$.sugerencia.cvId").value(id));
+
+        perfil("Java"); // al quitarla, el CV deja de estar vigente y no se puede guardar igual
+        mvc.perform(get("/api/cvs")).andExpect(jsonPath("$[0].desactualizado").value(true));
+        editarCv(id, "Java y Figma").andExpect(status().isConflict());
+        editarCv(id, "Java").andExpect(jsonPath("$.desactualizado").value(false));
     }
 
     @Test

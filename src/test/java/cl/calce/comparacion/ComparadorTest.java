@@ -3,6 +3,7 @@ package cl.calce.comparacion;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import cl.calce.comparacion.Comparador.CvGuardado;
+import cl.calce.comparacion.Comparador.Sugerencia;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -22,38 +23,38 @@ class ComparadorTest {
     }
 
     @Test
-    void reutilizaUnCvAunqueLaOfertaPidaAlgoQueNoTienes() {
-        var cv = new CvGuardado(7, Set.of("java", "sql"));
+    void sugiereElQueMencionaMasYDiceQueLeFalta() {
+        var r = comparar(Set.of("java", "sql", "git", "docker"),
+                new CvGuardado(7, Set.of("java", "sql")), new CvGuardado(9, Set.of("java")));
 
-        var r = comparador.comparar(Set.of("java", "sql", "docker"), habilidades, List.of(cv));
-
-        assertEquals(Optional.of(7L), r.cvReutilizable());
+        assertEquals(Optional.of(new Sugerencia(7, Set.of("git"))), r.sugerencia());
     }
 
     @Test
-    void noReutilizaUnCvQueOmiteAlgoQueSiTienes() {
-        var cv = new CvGuardado(7, Set.of("java"));
+    void enEmpatePrefiereElMasEnfocado() {
+        var r = comparar(Set.of("java"),
+                new CvGuardado(3, Set.of("java")), new CvGuardado(9, Set.of("java", "sql", "git")));
 
-        var r = comparador.comparar(Set.of("java", "sql"), habilidades, List.of(cv));
+        assertEquals(Optional.of(new Sugerencia(3, Set.of())), r.sugerencia());
+    }
 
-        assertEquals(Optional.empty(), r.cvReutilizable());
+    @Test
+    void siTambienEmpatanEnEsoEligeElMasNuevo() {
+        var r = comparar(Set.of("java"),
+                new CvGuardado(9, Set.of("java", "git")), new CvGuardado(3, Set.of("java", "sql")));
+
+        assertEquals(9, r.sugerencia().orElseThrow().cvId());
     }
 
     @Test
     void sinCoincidenciasNoSugiereCv() {
-        var cv = new CvGuardado(7, Set.of("java"));
-
-        var r = comparador.comparar(Set.of("docker"), habilidades, List.of(cv));
-
-        assertEquals(Optional.empty(), r.cvReutilizable());
+        assertEquals(Optional.empty(),
+                comparar(Set.of("docker"), new CvGuardado(7, Set.of("java"))).sugerencia());
+        assertEquals(Optional.empty(),
+                comparar(Set.of("java"), new CvGuardado(7, Set.of("sql"))).sugerencia());
     }
 
-    @Test
-    void entreVariosQueSirvenEligeElMasNuevo() {
-        var cvs = List.of(new CvGuardado(3, Set.of("java")), new CvGuardado(9, Set.of("java")));
-
-        var r = comparador.comparar(Set.of("java"), habilidades, cvs);
-
-        assertEquals(Optional.of(9L), r.cvReutilizable());
+    private Comparador.Resultado comparar(Set<String> requisitos, CvGuardado... cvs) {
+        return comparador.comparar(requisitos, habilidades, List.of(cvs));
     }
 }

@@ -46,6 +46,13 @@ public class CalceService {
         } else {
             perfil.cambiarNombre(entrada.nombre());
             perfil.actualizarHabilidades(habilidades);
+            // Una habilidad nueva puede estar ya en un CV. Solo se suma: si se quitara lo que falta
+            // en el perfil, el CV que todavía lo menciona parecería vigente
+            for (Cv cv : cvs.findByPerfilIdOrderById(perfil.getId())) {
+                Set<String> cubre = mencionadas(cv.getContenido(), habilidades);
+                cubre.addAll(cv.getCubre());
+                cv.editar(cv.getContenido(), cubre);
+            }
         }
         return salida(perfil);
     }
@@ -58,17 +65,17 @@ public class CalceService {
     @Transactional(readOnly = true)
     public Comparacion comparar(String texto) {
         Perfil perfil = perfilActual();
-        Set<String> requisitos = extractor.extraer(texto);
+        Set<String> requisitos = extractor.extraer(texto, perfil.getHabilidades());
         var guardados = vigentes(perfil).stream()
                 .map(cv -> new Comparador.CvGuardado(cv.getId(), cv.getCubre()))
                 .toList();
         var r = comparador.comparar(requisitos, perfil.getHabilidades(), guardados);
-        return new Comparacion(requisitos, r.cumples(), r.teFalta(), r.cvReutilizable().orElse(null));
+        return new Comparacion(requisitos, r.cumples(), r.teFalta(), r.sugerencia().orElse(null));
     }
 
     public CvDetalle guardarCv(CvEntrada entrada) {
         Perfil perfil = perfilActual();
-        Set<String> cubre = revisar(entrada.contenido(), perfil);
+        Set<String> cubre = revisar(entrada.contenido(), perfil, Set.of());
         // Volver a cargar el mismo CV no crea una copia, pero sí pone al día lo que cubre
         Cv ultimo = entrada.adaptado() ? null : ultimosPorBase(perfil).get(entrada.base());
         if (ultimo != null && ultimo.getContenido().equals(entrada.contenido())) {
@@ -88,14 +95,29 @@ public class CalceService {
     public CvDetalle editarCv(Long id, ContenidoCv contenido) {
         Perfil perfil = perfilActual();
         Cv cv = buscarCv(id);
-        cv.editar(contenido, revisar(contenido, perfil));
+        cv.editar(contenido, revisar(contenido, perfil, cv.getCubre()));
         return detalle(cv, perfil);
     }
 
-    /** Lo que el texto menciona: es lo que termina en el PDF, y todo debe estar en el perfil. */
-    private Set<String> revisar(ContenidoCv contenido, Perfil perfil) {
+    /** Cómo se vería un CV y qué habilidades menciona, sin guardarlo. */
+    @Transactional(readOnly = true)
+    public VistaPrevia vistaPrevia(ContenidoCv contenido) {
+        return new VistaPrevia(PlantillaCv.html(contenido), mencionadas(contenido, misHabilidades()));
+    }
+
+    private Set<String> mencionadas(ContenidoCv contenido, Set<String> propias) {
+        return extractor.extraer(PlantillaCv.textoPlano(contenido), propias);
+    }
+
+    /**
+     * Lo que el texto menciona: es lo que termina en el PDF, y todo debe estar en el perfil.
+     * "declaradas" es lo que el CV ya decía: permite notar algo fuera del catálogo que quitaste del perfil.
+     */
+    private Set<String> revisar(ContenidoCv contenido, Perfil perfil, Set<String> declaradas) {
         PlantillaCv.html(contenido); // falla ahora, no al descargar
-        Set<String> cubre = extractor.extraer(PlantillaCv.textoPlano(contenido));
+        Set<String> propias = new TreeSet<>(perfil.getHabilidades());
+        propias.addAll(declaradas);
+        Set<String> cubre = mencionadas(contenido, propias);
         Set<String> fueraDelPerfil = new TreeSet<>(cubre);
         fueraDelPerfil.removeAll(perfil.getHabilidades());
         if (!fueraDelPerfil.isEmpty()) {
@@ -129,7 +151,7 @@ public class CalceService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya guardaste esta oferta");
         }
         Oferta oferta = ofertas.save(new Oferta(e.titulo(), e.empresa(), url, e.texto(),
-                extractor.extraer(e.texto())));
+                extractor.extraer(e.texto(), misHabilidades())));
         return salida(postulaciones.save(new Postulacion(oferta)));
     }
 
@@ -184,6 +206,11 @@ public class CalceService {
 
     private static String limpiar(String url) {
         return url == null || url.isBlank() ? null : url.strip();
+    }
+
+    /** Vacío si todavía no hay perfil: guardar una oferta no lo exige. */
+    private Set<String> misHabilidades() {
+        return perfiles.findFirstByOrderByIdAsc().map(Perfil::getHabilidades).orElse(Set.of());
     }
 
     private Perfil perfilActual() {

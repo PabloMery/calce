@@ -79,10 +79,13 @@ public class ExtractorRequisitos {
     }
 
     private static void agregarRegex(String nombre, String opciones) {
-        // Sin letras ni números pegados: "java" no debe aparecer dentro de "javascript"
-        CATALOGO.put(nombre, Pattern.compile(
-                "(?<![\\p{L}\\p{N}])(?:" + opciones + ")(?![\\p{L}\\p{N}#+])",
-                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE));
+        CATALOGO.put(nombre, patron(opciones));
+    }
+
+    /** Sin letras ni números pegados: "java" no debe aparecer dentro de "javascript". */
+    private static Pattern patron(String opciones) {
+        return Pattern.compile("(?<![\\p{L}\\p{N}])(?:" + opciones + ")(?![\\p{L}\\p{N}#+])",
+                Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     }
 
     /** Lleva lo que escribe la persona ("SpringBoot") al nombre del catálogo ("spring boot"). */
@@ -101,6 +104,16 @@ public class ExtractorRequisitos {
             }
         }
         return resultado;
+    }
+
+    /** Además del catálogo, busca tal cual las habilidades propias que no están en él. */
+    public Set<String> extraer(String texto, Set<String> propias) {
+        Set<String> encontrados = extraer(texto);
+        String limpio = texto.replaceAll("\\s+", " ");
+        propias.stream()
+                .filter(h -> !CATALOGO.containsKey(h) && patron(Pattern.quote(h)).matcher(limpio).find())
+                .forEach(encontrados::add);
+        return encontrados;
     }
 
     public Set<String> extraer(String texto) {
