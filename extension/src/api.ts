@@ -9,7 +9,12 @@ export interface Comparacion {
   cvReutilizable: number | null
 }
 
-export interface Cv { id: number; base: 'QA' | 'FULLSTACK'; cubre: string[]; desactualizado: boolean }
+export type BaseCv = 'QA' | 'FULLSTACK' | 'GENERAL'
+
+const ETIQUETAS: Record<BaseCv, string> = { QA: 'QA', FULLSTACK: 'Full Stack', GENERAL: 'General' }
+export const etiquetaBase = (base: BaseCv) => ETIQUETAS[base]
+
+export interface Cv { id: number; base: BaseCv; cubre: string[]; desactualizado: boolean }
 export type Estado = 'GUARDADA' | 'ENVIADA' | 'ENTREVISTA' | 'RECHAZADA' | 'ACEPTADA'
 export interface Postulacion {
   id: number

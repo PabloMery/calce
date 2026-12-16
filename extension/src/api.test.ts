@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, separarHabilidades } from './api'
+import { api, etiquetaBase, separarHabilidades } from './api'
 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('separarHabilidades', () => {
   it('separa por comas o líneas e ignora vacíos', () => {
     expect(separarHabilidades('Java,  Spring Boot\nSQL, ,')).toEqual(['Java', 'Spring Boot', 'SQL'])
+  })
+})
+
+describe('etiquetaBase', () => {
+  it('muestra un nombre legible para cada tipo de CV', () => {
+    expect(['QA', 'FULLSTACK', 'GENERAL'].map((b) => etiquetaBase(b as 'QA'))).toEqual(['QA', 'Full Stack', 'General'])
   })
 })
 

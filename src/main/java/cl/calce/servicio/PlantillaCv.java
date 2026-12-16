@@ -14,12 +14,12 @@ public final class PlantillaCv {
     private PlantillaCv() { }
 
     private static final String ESTILO = """
-            @page { size: letter; margin: 0.5in 0.6in; }
-            body { font-family: Helvetica, sans-serif; font-size: 9.8pt; line-height: 1.2; color: #000; margin: 0; }
+            @page { size: letter; margin: 0.45in 0.6in; }
+            body { font-family: Helvetica, sans-serif; font-size: 9.8pt; line-height: 1.15; color: #000; margin: 0; }
             h1 { font-size: 17pt; text-align: center; margin: 0; }
             .titulo { font-size: 11pt; text-align: center; margin: 1pt 0; }
             .contacto { font-size: 8.8pt; text-align: center; margin: 0; }
-            h2 { font-size: 11pt; border-bottom: 0.8pt solid #444; margin: 7pt 0 3pt; page-break-after: avoid; }
+            h2 { font-size: 11pt; border-bottom: 0.8pt solid #444; margin: 6pt 0 3pt; page-break-after: avoid; }
             p { margin: 0 0 1pt; }
             ul { margin: 1pt 0 4pt; padding-left: 16pt; }
             .entrada { page-break-inside: avoid; }
@@ -85,7 +85,12 @@ public final class PlantillaCv {
                         .append(palabras[i].substring(1).toLowerCase(java.util.Locale.ROOT));
             }
         }
-        return archivo.append('_').append(base == BaseCv.QA ? "QA" : "FullStack").append(".pdf").toString();
+        String rol = switch (base) {
+            case QA -> "QA";
+            case FULLSTACK -> "FullStack";
+            case GENERAL -> "General";
+        };
+        return archivo.append('_').append(rol).append(".pdf").toString();
     }
 
     private static void juntar(Object valor, List<String> partes) {

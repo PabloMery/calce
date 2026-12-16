@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { api, urlPdfCv, urlPdfEnviado, type Cv, type Estado, type Postulacion } from './api'
+import { api, etiquetaBase, urlPdfCv, urlPdfEnviado, type Cv, type Estado, type Postulacion } from './api'
 
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : 'Algo salió mal.')
-const nombreCv = (cv: Cv) => `n.º ${cv.id} · ${cv.base === 'QA' ? 'QA' : 'Full Stack'}`
+const nombreCv = (cv: Cv) => `n.º ${cv.id} · ${etiquetaBase(cv.base)}`
 
 interface Props { version: number; sugerido: number | null; alCambiar: () => void }
 
