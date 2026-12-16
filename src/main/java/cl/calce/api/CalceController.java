@@ -59,7 +59,7 @@ public class CalceController {
 
     @PutMapping("/cvs/{id}")
     public CvDetalle editarCv(@PathVariable Long id, @Valid @RequestBody CvCambios cambios) {
-        return servicio.editarCv(id, cambios.contenido());
+        return servicio.editarCv(id, cambios.nombre(), cambios.contenido());
     }
 
     @GetMapping("/cvs")

@@ -28,7 +28,7 @@ La extensión (React y TypeScript) habla con un backend local (Java 21 y Spring 
 - **Un CV nunca declara algo que no está en tu perfil.** El backend revisa el texto completo del CV, no una lista aparte, y rechaza lo que no calza.
 - **Sin IA para comparar.** Un catálogo con expresiones regulares es gratis, inmediato y explicable: siempre se sabe por qué se detectó un requisito.
 - **La sugerencia explica su motivo.** Gana el CV que menciona más de lo que cumples; en empate, el que corresponde al tipo de cargo (pruebas, desarrollo u otro), luego el más enfocado y el más nuevo.
-- **Adaptar crea una copia.** El CV base no cambia ni queda desactualizado.
+- **Adaptar crea una copia.** El CV base no cambia ni queda desactualizado. La copia toma el nombre del cargo, que se puede cambiar, y lo usa en el PDF.
 - **El PDF enviado se guarda tal cual.** Aunque después edites el CV, sabes qué recibió cada empresa.
 - **Una sola plantilla.** El backend dibuja la vista previa y el PDF con el mismo código.
 - **Pruebas contra un PostgreSQL real,** con Testcontainers, en vez de una base simulada.

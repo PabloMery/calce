@@ -25,20 +25,21 @@ public final class Dtos {
     public record Comparacion(Set<String> requisitos, Set<String> cumples,
                               Set<String> teFalta, Sugerencia sugerencia) { }
 
-    public record CvEntrada(@NotNull BaseCv base, Boolean adaptado, @NotNull ContenidoCv contenido) {
+    public record CvEntrada(@NotNull BaseCv base, Boolean adaptado, @Size(max = 80) String nombre,
+                            @NotNull ContenidoCv contenido) {
         public CvEntrada {
             adaptado = adaptado != null && adaptado; // opcional: sin él, es un CV base
         }
     }
 
-    public record CvCambios(@NotNull ContenidoCv contenido) { }
+    public record CvCambios(@Size(max = 80) String nombre, @NotNull ContenidoCv contenido) { }
 
     public record VistaPrevia(String html, Set<String> menciona) { }
 
-    public record CvSalida(Long id, BaseCv base, boolean adaptado, Set<String> cubre,
+    public record CvSalida(Long id, BaseCv base, boolean adaptado, String nombre, Set<String> cubre,
                            boolean desactualizado) { }
 
-    public record CvDetalle(Long id, BaseCv base, boolean adaptado, ContenidoCv contenido,
+    public record CvDetalle(Long id, BaseCv base, boolean adaptado, String nombre, ContenidoCv contenido,
                             boolean desactualizado) { }
 
     public record CvBorrados(int borrados) { }

@@ -36,19 +36,19 @@ class PlantillaCvTest {
 
     @Test
     void nombraElArchivoSinTildes() {
-        assertEquals("CV_Ana_Perez_QA.pdf", PlantillaCv.nombreArchivo(cv, BaseCv.QA));
+        assertEquals("CV_Ana_Perez_QA.pdf", PlantillaCv.nombreArchivo(cv, BaseCv.QA, null));
     }
 
     @Test
     void conDosNombresUsaElPrimerApellido() {
         assertEquals("CV_Ana_Perez_QA.pdf",
-                PlantillaCv.nombreArchivo(conSecciones("ANA MARÍA PÉREZ SOTO"), BaseCv.QA));
+                PlantillaCv.nombreArchivo(conSecciones("ANA MARÍA PÉREZ SOTO"), BaseCv.QA, null));
     }
 
     @Test
     void nombraElArchivoSegunLaBase() {
-        assertEquals("CV_Ana_Perez_FullStack.pdf", PlantillaCv.nombreArchivo(cv, BaseCv.FULLSTACK));
-        assertEquals("CV_Ana_Perez_General.pdf", PlantillaCv.nombreArchivo(cv, BaseCv.GENERAL));
+        assertEquals("CV_Ana_Perez_FullStack.pdf", PlantillaCv.nombreArchivo(cv, BaseCv.FULLSTACK, null));
+        assertEquals("CV_Ana_Perez_General.pdf", PlantillaCv.nombreArchivo(cv, BaseCv.GENERAL, null));
     }
 
     @Test
@@ -63,5 +63,14 @@ class PlantillaCvTest {
     @Test
     void exigeUnNombre() {
         assertThrows(IllegalArgumentException.class, () -> PlantillaCv.html(conSecciones(" ")));
+    }
+
+    @Test
+    void elNombrePropioVaEnElArchivoSinCaracteresRiesgosos() {
+        ContenidoCv cv = conSecciones("Ana Pérez");
+
+        assertEquals("CV_Ana_Perez_Desarrollador_a_Web_Diseno.pdf",
+                PlantillaCv.nombreArchivo(cv, BaseCv.QA, " Desarrollador/a Web: \"Diseño\" "));
+        assertEquals("CV_Ana_Perez_QA.pdf", PlantillaCv.nombreArchivo(cv, BaseCv.QA, "***"));
     }
 }

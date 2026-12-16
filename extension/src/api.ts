@@ -16,17 +16,20 @@ const ETIQUETAS: Record<BaseCv, string> = { QA: 'QA', FULLSTACK: 'Full Stack', G
 export const BASES = Object.keys(ETIQUETAS) as BaseCv[]
 export const etiquetaBase = (base: BaseCv) => ETIQUETAS[base]
 
-/** "QA n.º 3" o "QA adaptado n.º 7" */
-export const nombreCv = (cv: { id: number; base: BaseCv; adaptado: boolean }) =>
-  `${etiquetaBase(cv.base)}${cv.adaptado ? ' adaptado' : ''} n.º ${cv.id}`
+/** "QA n.º 3", "QA adaptado n.º 7" o, con nombre propio, "Desarrollador Web (QA n.º 7)" */
+export const nombreCv = (cv: Pick<Cv, 'id' | 'base' | 'adaptado' | 'nombre'>) => cv.nombre
+  ? `${cv.nombre} (${etiquetaBase(cv.base)} n.º ${cv.id})`
+  : `${etiquetaBase(cv.base)}${cv.adaptado ? ' adaptado' : ''} n.º ${cv.id}`
 
-export interface Cv { id: number; base: BaseCv; adaptado: boolean; cubre: string[]; desactualizado: boolean }
+export interface Cv { id: number; base: BaseCv; adaptado: boolean; nombre: string | null; cubre: string[]; desactualizado: boolean }
 
 export interface Categoria { nombre: string; texto: string }
 export interface Entrada { titulo: string; detalle: string; logros: string[] }
 export interface Seccion { titulo: string; parrafos: string[]; categorias: Categoria[]; entradas: Entrada[] }
 export interface ContenidoCv { nombre: string; titulo: string; contacto: string[]; secciones: Seccion[] }
-export interface CvDetalle { id: number; base: BaseCv; adaptado: boolean; contenido: ContenidoCv; desactualizado: boolean }
+export interface CvDetalle {
+  id: number; base: BaseCv; adaptado: boolean; nombre: string | null; contenido: ContenidoCv; desactualizado: boolean
+}
 
 export type Estado = 'GUARDADA' | 'ENVIADA' | 'ENTREVISTA' | 'RECHAZADA' | 'ACEPTADA'
 
@@ -100,9 +103,10 @@ export const api = {
     pedir<{ id: number }>('/postulaciones', 'POST', datos),
   listarCvs: () => pedir<Cv[]>('/cvs'),
   verCv: (id: number) => pedir<CvDetalle>(`/cvs/${id}`),
-  crearCv: (base: BaseCv, contenido: ContenidoCv, adaptado: boolean) =>
-    pedir<CvDetalle>('/cvs', 'POST', { base, contenido, adaptado }),
-  editarCv: (id: number, contenido: ContenidoCv) => pedir<CvDetalle>(`/cvs/${id}`, 'PUT', { contenido }),
+  crearCv: (base: BaseCv, contenido: ContenidoCv, adaptado: boolean, nombre: string) =>
+    pedir<CvDetalle>('/cvs', 'POST', { base, contenido, adaptado, nombre }),
+  editarCv: (id: number, contenido: ContenidoCv, nombre: string) =>
+    pedir<CvDetalle>(`/cvs/${id}`, 'PUT', { contenido, nombre }),
   vistaPrevia: (contenido: ContenidoCv) => pedir<{ html: string; menciona: string[] }>('/cvs/vista-previa', 'POST', { contenido }),
   borrarCvDesactualizados: () => pedir<{ borrados: number }>('/cvs/desactualizados', 'DELETE'),
   listarPostulaciones: () => pedir<Postulacion[]>('/postulaciones'),

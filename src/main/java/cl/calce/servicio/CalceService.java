@@ -85,8 +85,9 @@ public class CalceService {
             ultimo.editar(entrada.contenido(), cubre);
             return detalle(ultimo, perfil);
         }
-        return detalle(cvs.save(new Cv(perfil, entrada.base(), entrada.adaptado(), entrada.contenido(), cubre)),
-                perfil);
+        Cv cv = new Cv(perfil, entrada.base(), entrada.adaptado(), entrada.contenido(), cubre);
+        cv.renombrar(limpiar(entrada.nombre()));
+        return detalle(cvs.save(cv), perfil);
     }
 
     @Transactional(readOnly = true)
@@ -95,10 +96,11 @@ public class CalceService {
     }
 
     /** Cambia el mismo CV: lo que ya se envió quedó guardado como PDF en su postulación. */
-    public CvDetalle editarCv(Long id, ContenidoCv contenido) {
+    public CvDetalle editarCv(Long id, String nombre, ContenidoCv contenido) {
         Perfil perfil = perfilActual();
         Cv cv = buscarCv(id);
         cv.editar(contenido, revisar(contenido, perfil, cv.getCubre()));
+        cv.renombrar(limpiar(nombre));
         return detalle(cv, perfil);
     }
 
@@ -177,7 +179,7 @@ public class CalceService {
     @Transactional(readOnly = true)
     public Archivo pdfDeCv(Long cvId) {
         Cv cv = buscarCv(cvId);
-        return new Archivo(PlantillaCv.nombreArchivo(cv.getContenido(), cv.getBase()),
+        return new Archivo(PlantillaCv.nombreArchivo(cv.getContenido(), cv.getBase(), cv.getNombre()),
                 GeneradorPdf.generar(cv.getContenido()));
     }
 
@@ -188,7 +190,8 @@ public class CalceService {
         if (p.getPdfEnviado() == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Todavía no se ha enviado");
         }
-        return new Archivo(PlantillaCv.nombreArchivo(p.getCv().getContenido(), p.getCv().getBase()),
+        Cv cv = p.getCv();
+        return new Archivo(PlantillaCv.nombreArchivo(cv.getContenido(), cv.getBase(), cv.getNombre()),
                 p.getPdfEnviado());
     }
 
@@ -207,8 +210,8 @@ public class CalceService {
         return salida(postulacion);
     }
 
-    private static String limpiar(String url) {
-        return url == null || url.isBlank() ? null : url.strip();
+    private static String limpiar(String texto) {
+        return texto == null || texto.isBlank() ? null : texto.strip();
     }
 
     /** Vacío si todavía no hay perfil: guardar una oferta no lo exige. */
@@ -256,11 +259,11 @@ public class CalceService {
     }
 
     private CvSalida salida(Cv cv, boolean vigente) {
-        return new CvSalida(cv.getId(), cv.getBase(), cv.isAdaptado(), cv.getCubre(), !vigente);
+        return new CvSalida(cv.getId(), cv.getBase(), cv.isAdaptado(), cv.getNombre(), cv.getCubre(), !vigente);
     }
 
     private CvDetalle detalle(Cv cv, Perfil perfil) {
-        return new CvDetalle(cv.getId(), cv.getBase(), cv.isAdaptado(), cv.getContenido(),
+        return new CvDetalle(cv.getId(), cv.getBase(), cv.isAdaptado(), cv.getNombre(), cv.getContenido(),
                 !vigentes(perfil).contains(cv));
     }
 

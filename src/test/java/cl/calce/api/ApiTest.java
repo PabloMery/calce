@@ -297,6 +297,22 @@ class ApiTest {
     }
 
     @Test
+    void elCvAdaptadoTieneNombrePropioYSeDescargaConEl() throws Exception {
+        perfil();
+        String adaptado = cv("SQL").replace("{\"base\"", "{\"adaptado\": true, \"nombre\": \"Dev Web\", \"base\"");
+        Number id = idDe(json("/api/cvs", adaptado));
+
+        mvc.perform(get("/api/cvs")).andExpect(jsonPath("$[0].nombre").value("Dev Web"));
+        mvc.perform(get("/api/cvs/" + id + "/pdf"))
+                .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("_Dev_Web.pdf")));
+
+        mvc.perform(put("/api/cvs/" + id).contentType(MediaType.APPLICATION_JSON)
+                        .content(adaptado.replace("Dev Web", "Datos")))
+                .andExpect(jsonPath("$.nombre").value("Datos"));
+        json("/api/cvs", adaptado.replace("Dev Web", "x".repeat(81))).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void explicaQueDatosEstanMal() throws Exception {
         perfil();
 
