@@ -37,6 +37,13 @@ class ExtractorRequisitosTest {
     }
 
     @Test
+    void reconoceBasesDeDatosNubeYMicroservicios() {
+        assertEquals(Set.of("aws", "oracle", "mysql", "sql server", "sql", "express.js", "microservicios"),
+                extractor.extraer("AWS, Oracle, MySQL, SQL Server, Express.js y microservicios"));
+        assertEquals(Set.of(), extractor.extraer("Trabajo en una empresa de envíos express"));
+    }
+
+    @Test
     void textoSinTecnologiasNoEncuentraNada() {
         assertEquals(Set.of(), extractor.extraer("Se busca persona proactiva."));
     }

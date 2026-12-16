@@ -36,6 +36,12 @@ class PlantillaCvTest {
     }
 
     @Test
+    void conDosNombresUsaElPrimerApellido() {
+        assertEquals("CV_Ana_Perez_QA.pdf",
+                PlantillaCv.nombreArchivo(Map.of("nombre", "ANA MARÍA PÉREZ SOTO"), BaseCv.QA));
+    }
+
+    @Test
     void nombraElArchivoSegunLaBase() {
         assertEquals("CV_Ana_Perez_FullStack.pdf", PlantillaCv.nombreArchivo(cv, BaseCv.FULLSTACK));
         assertEquals("CV_Ana_Perez_General.pdf", PlantillaCv.nombreArchivo(cv, BaseCv.GENERAL));
