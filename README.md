@@ -1,6 +1,6 @@
-# Calce
+# Calce: conócete y arma tu CV
 
-Gestor de postulaciones: compara una oferta con tu perfil, reutiliza CV ya creados y lleva el estado de cada postulación.
+Gestor de postulaciones para empleos en TI: compara una oferta con tu perfil, reutiliza CV ya creados y lleva el estado de cada postulación.
 
 ## Requisitos
 JDK 21, Maven 3.9 y Docker.

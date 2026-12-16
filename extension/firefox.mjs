@@ -9,7 +9,7 @@ delete manifest.minimum_chrome_version
 delete manifest.side_panel
 manifest.permissions = manifest.permissions.filter((p) => p !== 'sidePanel')
 manifest.background = { scripts: ['background.js'], type: 'module' }
-manifest.sidebar_action = { default_panel: 'panel.html', default_title: 'Calce', default_icon: manifest.icons }
+manifest.sidebar_action = { default_panel: 'panel.html', default_title: manifest.name, default_icon: manifest.icons }
 // Firefox ignora los patrones que llevan puerto, y la extensión queda sin permiso
 manifest.host_permissions = ['http://127.0.0.1/*']
 // sin esto Firefox convierte http://127.0.0.1 en https y no llega al backend
