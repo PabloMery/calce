@@ -18,7 +18,10 @@ public class ExtractorRequisitos {
         agregar("spring boot", "spring boot", "springboot", "spring-boot");
         agregar("c#", "c#");
         agregar(".net", ".net", "asp.net", "dotnet");
+        agregar("blazor", "blazor");
+        agregar("entity framework", "entity framework");
         agregar("python", "python");
+        agregar("django", "django");
         agregar("javascript", "javascript");
         agregar("typescript", "typescript");
         agregar("html", "html", "html5");
@@ -35,7 +38,10 @@ public class ExtractorRequisitos {
         agregar("microservicios", "microservicios", "microservicio", "microservices");
         agregar("api rest", "api rest", "apis rest", "rest api", "rest apis", "restful",
                 "servicio rest", "servicios rest");
+        agregar("soap", "soap");
+        agregar("swagger", "swagger", "openapi");
         agregar("sql", "sql");
+        agregar("pl/sql", "pl/sql", "plsql");
         agregar("postgresql", "postgresql", "postgres");
         agregar("mysql", "mysql");
         agregar("sql server", "sql server");
@@ -52,13 +58,19 @@ public class ExtractorRequisitos {
         agregar("cypress", "cypress");
         agregar("postman", "postman");
         agregar("jira", "jira");
+        agregar("power bi", "power bi", "powerbi");
+        agregar("airflow", "airflow");
+        agregar("mage", "mage", "mage.ai", "mage ai");
+        agregar("odoo", "odoo");
         agregar("ci/cd", "ci/cd", "integración continua");
         agregar("pruebas unitarias", "pruebas unitarias", "unit testing", "unit tests",
-                "pruebas unitarias y de integración");
+                "pruebas unitarias y de integración", "pruebas unitarias e integración");
         agregar("pruebas de integración", "pruebas de integración", "integration tests",
-                "pruebas unitarias y de integración");
+                "pruebas unitarias y de integración", "pruebas unitarias e integración");
         agregar("code review", "code review", "revisión de código");
         agregar("scrum", "scrum");
+        agregar("kanban", "kanban");
+        agregar("uml", "uml");
     }
 
     private static void agregar(String nombre, String... alias) {
