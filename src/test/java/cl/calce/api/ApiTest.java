@@ -95,6 +95,15 @@ class ApiTest {
     }
 
     @Test
+    void guardaUnCvGeneral() throws Exception {
+        perfil();
+
+        json("/api/cvs", "{\"base\": \"GENERAL\", \"contenido\": {\"nombre\": \"Prueba\"}}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.base").value("GENERAL"));
+    }
+
+    @Test
     void generaElPdfYLoGuardaAlEnviar() throws Exception {
         perfil();
         Number cv = idDe(json("/api/cvs", "{\"base\": \"QA\", \"contenido\": "

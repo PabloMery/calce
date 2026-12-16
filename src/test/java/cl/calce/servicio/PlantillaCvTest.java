@@ -36,6 +36,12 @@ class PlantillaCvTest {
     }
 
     @Test
+    void nombraElArchivoSegunLaBase() {
+        assertEquals("CV_Ana_Perez_FullStack.pdf", PlantillaCv.nombreArchivo(cv, BaseCv.FULLSTACK));
+        assertEquals("CV_Ana_Perez_General.pdf", PlantillaCv.nombreArchivo(cv, BaseCv.GENERAL));
+    }
+
+    @Test
     void rechazaContenidoMalFormado() {
         assertThrows(IllegalArgumentException.class, () -> PlantillaCv.html(Map.of()));
         assertThrows(IllegalArgumentException.class,
