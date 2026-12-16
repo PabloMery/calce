@@ -6,7 +6,10 @@ import cl.calce.comparacion.ExtractorRequisitos;
 import cl.calce.modelo.*;
 import cl.calce.repositorio.*;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import org.springframework.http.HttpStatus;
@@ -56,10 +59,10 @@ public class CalceService {
     public Comparacion comparar(String texto) {
         Perfil perfil = perfilActual();
         Set<String> requisitos = extractor.extraer(texto);
-        var guardados = cvs.findByPerfilIdOrderById(perfil.getId()).stream()
-                .map(cv -> new Comparador.CvGuardado(cv.getId(), cv.getVersionPerfil(), cv.getCubre()))
+        var guardados = vigentes(perfil).stream()
+                .map(cv -> new Comparador.CvGuardado(cv.getId(), cv.getCubre()))
                 .toList();
-        var r = comparador.comparar(requisitos, perfil.getHabilidades(), perfil.getVersion(), guardados);
+        var r = comparador.comparar(requisitos, perfil.getHabilidades(), guardados);
         return new Comparacion(requisitos, r.cumples(), r.teFalta(), r.cvReutilizable().orElse(null));
     }
 
@@ -76,22 +79,29 @@ public class CalceService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "El CV menciona habilidades que no están en tu perfil: " + String.join(", ", fueraDelPerfil));
         }
-        Cv cv = cvs.save(new Cv(perfil, entrada.base(), entrada.contenido(), cubre));
-        return salida(cv, perfil);
+        // Volver a cargar el mismo CV no crea una copia, pero sí pone al día lo que cubre
+        Cv ultimo = ultimosPorBase(perfil).get(entrada.base());
+        if (ultimo != null && ultimo.getContenido().equals(entrada.contenido())) {
+            ultimo.actualizarCubre(cubre);
+            return salida(ultimo, true);
+        }
+        return salida(cvs.save(new Cv(perfil, entrada.base(), entrada.contenido(), cubre)), true);
     }
 
     @Transactional(readOnly = true)
     public List<CvSalida> listarCvs() {
         Perfil perfil = perfilActual();
+        List<Cv> vigentes = vigentes(perfil);
         return cvs.findByPerfilIdOrderById(perfil.getId()).stream()
-                .map(cv -> salida(cv, perfil))
+                .map(cv -> salida(cv, vigentes.contains(cv)))
                 .toList();
     }
 
     /** Los que se enviaron a una empresa se conservan: son parte del historial. */
     public CvBorrados borrarCvDesactualizados() {
         Perfil perfil = perfilActual();
-        List<Cv> sobrantes = cvs.desactualizadosSinUso(perfil.getId(), perfil.getVersion());
+        List<Cv> sobrantes = new ArrayList<>(cvs.sinUso(perfil.getId()));
+        sobrantes.removeAll(vigentes(perfil));
         cvs.deleteAll(sobrantes);
         return new CvBorrados(sobrantes.size());
     }
@@ -164,6 +174,22 @@ public class CalceService {
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Primero guarda tu perfil"));
     }
 
+    /**
+     * Un CV está vigente si es el último de su tipo y todo lo que declara sigue en el perfil.
+     * Agregar habilidades no lo afecta: sigue siendo cierto.
+     */
+    private List<Cv> vigentes(Perfil perfil) {
+        return ultimosPorBase(perfil).values().stream()
+                .filter(cv -> perfil.getHabilidades().containsAll(cv.getCubre()))
+                .toList();
+    }
+
+    private Map<BaseCv, Cv> ultimosPorBase(Perfil perfil) {
+        Map<BaseCv, Cv> ultimos = new EnumMap<>(BaseCv.class);
+        cvs.findByPerfilIdOrderById(perfil.getId()).forEach(cv -> ultimos.put(cv.getBase(), cv));
+        return ultimos;
+    }
+
     private Cv buscarCv(Long id) {
         return cvs.findById(id).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe ese CV"));
@@ -178,9 +204,8 @@ public class CalceService {
         return new PerfilSalida(p.getNombre(), p.getHabilidades(), p.getVersion());
     }
 
-    private CvSalida salida(Cv cv, Perfil perfil) {
-        return new CvSalida(cv.getId(), cv.getBase(), cv.getCubre(),
-                cv.getVersionPerfil() != perfil.getVersion());
+    private CvSalida salida(Cv cv, boolean vigente) {
+        return new CvSalida(cv.getId(), cv.getBase(), cv.getCubre(), !vigente);
     }
 
     private PostulacionSalida salida(Postulacion p) {

@@ -3,12 +3,29 @@
 Gestor de postulaciones para empleos en TI: compara una oferta con tu perfil, reutiliza CV ya creados y lleva el estado de cada postulación.
 
 ## Requisitos
-JDK 21, Maven 3.9 y Docker.
+Docker. Para desarrollar, también JDK 21 y Maven 3.9.
 
 ## Uso
-    mvn verify                 # compila y corre las pruebas (Docker encendido)
-    docker compose up -d       # base de datos local
-    mvn spring-boot:run        # backend en 127.0.0.1:8080
+    docker compose up -d --build     # base de datos y backend en 127.0.0.1:8080
+
+Vuelve a encenderse solo cuando arranca Docker. Repite el comando después de actualizar el código.
+
+## Desarrollo
+    mvn verify                       # compila y corre las pruebas (Docker encendido)
+    docker compose stop app          # libera el puerto 8080
+    docker compose up -d db          # solo la base de datos
+    mvn spring-boot:run              # backend con tus cambios
+
+## Respaldo
+Tus datos viven en un volumen de Docker: `docker compose down -v` los borra. El respaldo contiene tus CV, así que guárdalo fuera del repositorio.
+
+    docker compose exec -T db pg_dump -U calce -Fc calce > ~/calce-respaldo.dump
+
+Restaurar **reemplaza** los datos actuales por los del respaldo:
+
+    docker compose up -d db && docker compose stop app
+    docker compose exec -T db pg_restore -U calce -d calce --clean --if-exists --single-transaction < ~/calce-respaldo.dump
+    docker compose up -d
 
 ## API
 | Método y ruta | Qué hace |

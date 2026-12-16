@@ -8,13 +8,12 @@ import java.util.TreeSet;
 
 public class Comparador {
 
-    public record CvGuardado(long id, int versionPerfil, Set<String> cubre) { }
+    public record CvGuardado(long id, Set<String> cubre) { }
 
     /** cvReutilizable vacío significa que conviene generar un CV nuevo. */
     public record Resultado(Set<String> cumples, Set<String> teFalta, Optional<Long> cvReutilizable) { }
 
-    public Resultado comparar(Set<String> requisitos, Set<String> habilidades,
-                              int versionPerfil, List<CvGuardado> cvs) {
+    public Resultado comparar(Set<String> requisitos, Set<String> habilidades, List<CvGuardado> cvs) {
         Set<String> cumples = new TreeSet<>(requisitos);
         cumples.retainAll(habilidades);
 
@@ -23,7 +22,6 @@ public class Comparador {
 
         // Si no hay nada en común, "cubrir todo" sería trivial: no se sugiere ningún CV
         Optional<Long> reutilizable = cumples.isEmpty() ? Optional.empty() : cvs.stream()
-                .filter(cv -> cv.versionPerfil() == versionPerfil)
                 .filter(cv -> cv.cubre().containsAll(cumples))
                 .max(Comparator.comparingLong(CvGuardado::id))
                 .map(CvGuardado::id);

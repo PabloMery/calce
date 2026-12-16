@@ -15,7 +15,7 @@ class ComparadorTest {
 
     @Test
     void separaLoQueCumplesDeLoQueFalta() {
-        var r = comparador.comparar(Set.of("java", "docker"), habilidades, 1, List.of());
+        var r = comparador.comparar(Set.of("java", "docker"), habilidades, List.of());
 
         assertEquals(Set.of("java"), r.cumples());
         assertEquals(Set.of("docker"), r.teFalta());
@@ -23,45 +23,36 @@ class ComparadorTest {
 
     @Test
     void reutilizaUnCvAunqueLaOfertaPidaAlgoQueNoTienes() {
-        var cv = new CvGuardado(7, 1, Set.of("java", "sql"));
+        var cv = new CvGuardado(7, Set.of("java", "sql"));
 
-        var r = comparador.comparar(Set.of("java", "sql", "docker"), habilidades, 1, List.of(cv));
+        var r = comparador.comparar(Set.of("java", "sql", "docker"), habilidades, List.of(cv));
 
         assertEquals(Optional.of(7L), r.cvReutilizable());
     }
 
     @Test
-    void noReutilizaUnCvDeUnPerfilAntiguo() {
-        var cv = new CvGuardado(7, 1, Set.of("java"));
-
-        var r = comparador.comparar(Set.of("java"), habilidades, 2, List.of(cv));
-
-        assertEquals(Optional.empty(), r.cvReutilizable());
-    }
-
-    @Test
     void noReutilizaUnCvQueOmiteAlgoQueSiTienes() {
-        var cv = new CvGuardado(7, 1, Set.of("java"));
+        var cv = new CvGuardado(7, Set.of("java"));
 
-        var r = comparador.comparar(Set.of("java", "sql"), habilidades, 1, List.of(cv));
+        var r = comparador.comparar(Set.of("java", "sql"), habilidades, List.of(cv));
 
         assertEquals(Optional.empty(), r.cvReutilizable());
     }
 
     @Test
     void sinCoincidenciasNoSugiereCv() {
-        var cv = new CvGuardado(7, 1, Set.of("java"));
+        var cv = new CvGuardado(7, Set.of("java"));
 
-        var r = comparador.comparar(Set.of("docker"), habilidades, 1, List.of(cv));
+        var r = comparador.comparar(Set.of("docker"), habilidades, List.of(cv));
 
         assertEquals(Optional.empty(), r.cvReutilizable());
     }
 
     @Test
     void entreVariosQueSirvenEligeElMasNuevo() {
-        var cvs = List.of(new CvGuardado(3, 1, Set.of("java")), new CvGuardado(9, 1, Set.of("java")));
+        var cvs = List.of(new CvGuardado(3, Set.of("java")), new CvGuardado(9, Set.of("java")));
 
-        var r = comparador.comparar(Set.of("java"), habilidades, 1, cvs);
+        var r = comparador.comparar(Set.of("java"), habilidades, cvs);
 
         assertEquals(Optional.of(9L), r.cvReutilizable());
     }

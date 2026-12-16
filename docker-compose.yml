@@ -1,7 +1,8 @@
-# Base de datos para desarrollo local (credenciales solo para tu equipo)
+# Calce en tu equipo (credenciales solo para uso local)
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: calce
       POSTGRES_USER: calce
@@ -10,5 +11,20 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "calce"]
+      interval: 3s
+      retries: 20
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/calce
+      SERVER_ADDRESS: 0.0.0.0 # dentro del contenedor; hacia afuera manda la línea de "ports"
+    ports:
+      - "127.0.0.1:8080:8080" # no quitar 127.0.0.1: todavía no hay autenticación
 volumes:
   datos:
