@@ -25,15 +25,23 @@ class ComparadorTest {
     @Test
     void sugiereElQueMencionaMasYDiceQueLeFalta() {
         var r = comparar(Set.of("java", "sql", "git", "docker"),
-                new CvGuardado(7, Set.of("java", "sql")), new CvGuardado(9, Set.of("java")));
+                new CvGuardado(7, Set.of("java", "sql"), 0), new CvGuardado(9, Set.of("java"), 0));
 
         assertEquals(Optional.of(new Sugerencia(7, Set.of("git"))), r.sugerencia());
     }
 
     @Test
+    void enEmpateDecideElTipoDeCargoAunqueOtroSeaMasEnfocado() {
+        var r = comparar(Set.of("java"),
+                new CvGuardado(3, Set.of("java", "sql"), 0), new CvGuardado(9, Set.of("java"), -2));
+
+        assertEquals(3, r.sugerencia().orElseThrow().cvId());
+    }
+
+    @Test
     void enEmpatePrefiereElMasEnfocado() {
         var r = comparar(Set.of("java"),
-                new CvGuardado(3, Set.of("java")), new CvGuardado(9, Set.of("java", "sql", "git")));
+                new CvGuardado(3, Set.of("java"), 0), new CvGuardado(9, Set.of("java", "sql", "git"), 0));
 
         assertEquals(Optional.of(new Sugerencia(3, Set.of())), r.sugerencia());
     }
@@ -41,7 +49,7 @@ class ComparadorTest {
     @Test
     void siTambienEmpatanEnEsoEligeElMasNuevo() {
         var r = comparar(Set.of("java"),
-                new CvGuardado(9, Set.of("java", "git")), new CvGuardado(3, Set.of("java", "sql")));
+                new CvGuardado(9, Set.of("java", "git"), 0), new CvGuardado(3, Set.of("java", "sql"), 0));
 
         assertEquals(9, r.sugerencia().orElseThrow().cvId());
     }
@@ -49,9 +57,9 @@ class ComparadorTest {
     @Test
     void sinCoincidenciasNoSugiereCv() {
         assertEquals(Optional.empty(),
-                comparar(Set.of("docker"), new CvGuardado(7, Set.of("java"))).sugerencia());
+                comparar(Set.of("docker"), new CvGuardado(7, Set.of("java"), 0)).sugerencia());
         assertEquals(Optional.empty(),
-                comparar(Set.of("java"), new CvGuardado(7, Set.of("sql"))).sugerencia());
+                comparar(Set.of("java"), new CvGuardado(7, Set.of("sql"), 0)).sugerencia());
     }
 
     private Comparador.Resultado comparar(Set<String> requisitos, CvGuardado... cvs) {

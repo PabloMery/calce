@@ -37,7 +37,7 @@ public class CalceController {
     /** Compara sin guardar nada. */
     @PostMapping("/comparaciones")
     public Comparacion comparar(@Valid @RequestBody TextoOferta oferta) {
-        return servicio.comparar(oferta.texto());
+        return servicio.comparar(oferta.titulo(), oferta.texto());
     }
 
     @PostMapping("/cvs")

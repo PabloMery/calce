@@ -86,6 +86,24 @@ class ExtractorRequisitosTest {
     }
 
     @Test
+    void noConfundeTecnologiasConPalabrasComunes() {
+        assertEquals(Set.of(), extractor.extraer("We need a solid team to excel, with spark and glue. "
+                + "Ir al helm, go to market, un trago y el rest del equipo"));
+        assertEquals(Set.of("solid", "excel", "spark", "rag", "sap"),
+                extractor.extraer("Principios SOLID, Excel avanzado, Spark, RAG y SAP"));
+    }
+
+    @Test
+    void distingueProductosConNombresParecidos() {
+        assertEquals(Set.of("github actions"), extractor.extraer("GitHub Actions"));
+        assertEquals(Set.of("azure devops"), extractor.extraer("Azure DevOps"));
+        assertEquals(Set.of("ruby on rails"), extractor.extraer("Ruby on Rails"));
+        assertEquals(Set.of("spring boot"), extractor.extraer("Spring Boot"));
+        assertEquals(Set.of("spring", "github"), extractor.extraer("Spring y GitHub"));
+        assertEquals(Set.of("api rest", "graphql"), extractor.extraer("servicios externos (REST / GraphQL)"));
+    }
+
+    @Test
     void textoSinTecnologiasNoEncuentraNada() {
         assertEquals(Set.of(), extractor.extraer("Se busca persona proactiva."));
     }

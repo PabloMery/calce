@@ -90,8 +90,8 @@ export const api = {
   verPerfil: () => pedir<Perfil>('/perfil'),
   guardarPerfil: (nombre: string, habilidades: string[]) =>
     pedir<Perfil>('/perfil', 'PUT', { nombre, habilidades }),
-  comparar: async (texto: string) => {
-    const r = await pedir<Comparacion>('/comparaciones', 'POST', { texto })
+  comparar: async ({ texto, titulo }: Pick<Oferta, 'texto' | 'titulo'>) => {
+    const r = await pedir<Comparacion>('/comparaciones', 'POST', { texto, titulo })
     // null es "ningún CV sirve"; si el campo no viene, el backend es anterior a la extensión
     if (r.sugerencia === undefined) throw new ErrorApi(0, BACKEND_ANTIGUO)
     return r

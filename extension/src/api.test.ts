@@ -34,7 +34,7 @@ describe('api', () => {
   it('avisa cuando el backend está apagado', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('sin conexión')))
 
-    await expect(api.comparar('Java')).rejects.toMatchObject({ status: 0 })
+    await expect(api.comparar({ texto: 'Java', titulo: '' })).rejects.toMatchObject({ status: 0 })
   })
 
   it('no confunde un backend antiguo con que ningún CV sirva', async () => {
@@ -42,9 +42,9 @@ describe('api', () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(cuerpo))))
 
     responder({ requisitos: [], cumples: [], teFalta: [], cvReutilizable: 3 })
-    await expect(api.comparar('Java')).rejects.toThrow('versión anterior')
+    await expect(api.comparar({ texto: 'Java', titulo: '' })).rejects.toThrow('versión anterior')
     responder({ requisitos: [], cumples: [], teFalta: [], sugerencia: null })
-    await expect(api.comparar('Java')).resolves.toMatchObject({ sugerencia: null })
+    await expect(api.comparar({ texto: 'Java', titulo: '' })).resolves.toMatchObject({ sugerencia: null })
   })
 
   it('muestra el motivo que da el backend', async () => {

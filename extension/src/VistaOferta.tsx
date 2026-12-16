@@ -48,7 +48,7 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
 
   useEffect(() => {
     let vigente = true
-    api.comparar(oferta.texto)
+    api.comparar(oferta)
       .then((r) => {
         if (!vigente) return
         setResultado(r); setFallo('')
@@ -60,7 +60,7 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
         alComparar(null)
       })
     return () => { vigente = false }
-  }, [oferta.texto, version, alComparar])
+  }, [oferta, version, alComparar])
 
   useEffect(() => () => alComparar(null), [alComparar])
 

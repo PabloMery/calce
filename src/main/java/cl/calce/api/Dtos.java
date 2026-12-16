@@ -20,7 +20,7 @@ public final class Dtos {
 
     public record PerfilSalida(String nombre, Set<String> habilidades) { }
 
-    public record TextoOferta(@NotBlank String texto) { }
+    public record TextoOferta(@NotBlank String texto, String titulo) { }
 
     public record Comparacion(Set<String> requisitos, Set<String> cumples,
                               Set<String> teFalta, Sugerencia sugerencia) { }

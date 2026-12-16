@@ -9,7 +9,7 @@ export function Requisitos({ oferta, menciona }: { oferta: Oferta; menciona: str
 
   useEffect(() => {
     let vigente = true
-    api.comparar(oferta.texto)
+    api.comparar(oferta)
       .then((r) => { if (vigente) setResultado(r) })
       .catch((e) => { if (vigente) setError(mensajeDe(e)) })
     return () => { vigente = false }
