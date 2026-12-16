@@ -85,7 +85,10 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
   return (
     <>
       {!resultado && <p className="vacio">{fallo ? 'No se pudo comparar esta oferta.' : 'Comparando…'}</p>}
-      {resultado && <Calce resultado={resultado} />}
+      {resultado && (
+        <Calce resultado={resultado}
+          menciona={sugerencia ? resultado.cumples.filter((h) => !sugerencia.faltan.includes(h)) : undefined} />
+      )}
       {cv && sugerencia && resultado && (
         <div className="sugerido">
           <p>Tu CV más cercano es <b>{nombreCv(cv)}</b>. {explicar(resultado.cumples.length, sugerencia.faltan)}</p>
@@ -99,6 +102,10 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
       )}
       {resultado && !sugerencia && resultado.cumples.length > 0 && (
         <p className="sugerido">Ningún CV al día menciona lo que cumples. Crea o edita uno en la pestaña CV.</p>
+      )}
+
+      {resultado && resultado.requisitos.length > 0 && (
+        <p className="detalle">Calce solo reconoce las tecnologías de su catálogo y las de tu perfil. Revisa también el texto de la oferta.</p>
       )}
 
       <form className="separado" onSubmit={guardar}>

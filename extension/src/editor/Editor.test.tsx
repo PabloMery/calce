@@ -101,6 +101,24 @@ it('permite elegir otro tipo de contenido sin quitar la sección', async () => {
   expect(screen.getByLabelText('Nombre de la categoría')).toBeTruthy()
 })
 
+it('al mover una sección plegada, sigue plegada', async () => {
+  render(<Editor id={7} />)
+  fireEvent.click(await screen.findByRole('button', { name: 'RESUMEN' }))
+  fireEvent.click(boton('Bajar Sección 1'))
+
+  expect(boton('RESUMEN').getAttribute('aria-expanded')).toBe('false')
+  expect(boton('PROYECTOS').getAttribute('aria-expanded')).toBe('true')
+})
+
+it('abre el bloque plegado si un campo obligatorio quedó vacío', async () => {
+  render(<Editor id={7} />)
+  fireEvent.change((await screen.findAllByLabelText('Título de la sección'))[0], { target: { value: '' } })
+  fireEvent.click(boton('Sección 1'))
+  fireEvent.click(boton('Guardar CV'))
+
+  expect(boton('Sección 1').getAttribute('aria-expanded')).toBe('true')
+})
+
 it('cada dato de contacto tiene su campo', async () => {
   const editar = vi.spyOn(api, 'editarCv').mockResolvedValue(detalle(contenido))
   render(<Editor id={7} />)
@@ -136,10 +154,11 @@ it('adaptar guarda una copia y muestra qué falta mencionar', async () => {
   const editar = vi.spyOn(api, 'editarCv')
   render(<Editor id={7} adaptar />)
 
-  const bloque = async (nombre: string) => (await screen.findByRole('list', { name: nombre })).textContent
-  expect(await bloque('Ya lo menciona')).toBe('java') // lo que responde la vista previa
-  expect(await bloque('Está en tu perfil, pero no en este CV')).toBe('sql')
-  expect(await bloque('No está en tu perfil')).toBe('docker')
+  // "menciona" es lo que responde la vista previa
+  await screen.findByText('✓ En tu CV')
+  expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    'java ✓ En tu CV', 'sql + Falta en tu CV', 'docker ✕ No la tienes',
+  ])
 
   fireEvent.click(boton('Guardar CV'))
   await screen.findByRole('heading', { name: 'CV QA adaptado n.º 8' })

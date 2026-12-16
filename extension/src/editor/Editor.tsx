@@ -113,7 +113,11 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
           <Contacto datos={contenido.contacto} alCambiar={(contacto) => cambiar({ contacto })}
             alQuitar={(contacto) => quitar({ contacto })} />
 
-          <Bloques id="seccion" nombre="Sección" items={contenido.secciones}
+          {contenido.secciones.some(estaVacia) && (
+            <p className="detalle">Elige qué va en cada sección. Texto: párrafos. Categoría: una lista con nombre,
+              como «Lenguajes: Java, SQL». Las secciones vacías no aparecen en el PDF.</p>
+          )}
+          <Bloques id="seccion" nombre="Sección" nivel="h2" tituloDe={(s) => s.titulo} items={contenido.secciones}
             alCambiar={(secciones) => cambiar({ secciones })} alQuitar={(secciones) => quitar({ secciones })}>
             {(s, cambiarSeccion, idSeccion) => (
               <CamposSeccion s={s} id={idSeccion} alCambiar={cambiarSeccion}
@@ -166,7 +170,7 @@ function CamposSeccion({ s, id, alCambiar, alQuitar }: {
         <Lineas etiqueta="Texto" ayuda="Un párrafo por línea."
           valor={s.parrafos} alCambiar={(parrafos) => alCambiar({ parrafos })} />
       )}
-      <Bloques id={`${id}-categoria`} nombre="Categoría" items={s.categorias}
+      <Bloques id={`${id}-categoria`} nombre="Categoría" nivel="h3" tituloDe={(c) => c.nombre} items={s.categorias}
         alCambiar={(categorias) => alCambiar({ categorias })} alQuitar={(categorias) => alQuitar({ categorias })}>
         {(c, cambiar) => (
           <>
@@ -180,7 +184,7 @@ function CamposSeccion({ s, id, alCambiar, alQuitar }: {
           </>
         )}
       </Bloques>
-      <Bloques id={`${id}-entrada`} nombre={tipo.nombre} items={s.entradas}
+      <Bloques id={`${id}-entrada`} nombre={tipo.nombre} nivel="h3" tituloDe={(e) => e.titulo} items={s.entradas}
         alCambiar={(entradas) => alCambiar({ entradas })} alQuitar={(entradas) => alQuitar({ entradas })}>
         {(e, cambiar) => (
           <>
@@ -219,10 +223,6 @@ function CamposSeccion({ s, id, alCambiar, alQuitar }: {
             onClick={() => alQuitar({ parrafos: [], categorias: [], entradas: [] })}>← Elegir otro tipo</button>
         )}
       </div>
-      {vacia && (
-        <small>Elige qué va aquí. Texto: párrafos. Categoría: una lista con nombre, como «Lenguajes: Java, SQL».
-          Mientras esté vacía, no aparece en el PDF.</small>
-      )}
     </>
   )
 }
@@ -231,14 +231,14 @@ function Contacto({ datos, alCambiar, alQuitar }: {
   datos: string[]; alCambiar: (datos: string[]) => void; alQuitar: (datos: string[]) => void
 }) {
   return (
-    <fieldset className="bloque">
+    <fieldset className="contacto">
       <legend>Contacto</legend>
       {datos.map((dato, i) => (
         <div key={i} className="agregar">
           <input aria-label={`Dato de contacto ${i + 1}`} value={dato}
             placeholder={PISTAS_CONTACTO[i] ?? 'Otro dato o enlace'}
             onChange={(e) => alCambiar(datos.map((d, j) => (j === i ? e.target.value : d)))} />
-          <button type="button" className="peligro" title="Quitar" aria-label={`Quitar dato de contacto ${i + 1}`}
+          <button type="button" className="icono quitar" title="Quitar" aria-label={`Quitar dato de contacto ${i + 1}`}
             onClick={() => alQuitar(datos.filter((_, j) => j !== i))}>✕</button>
         </div>
       ))}

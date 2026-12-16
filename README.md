@@ -4,7 +4,7 @@ Gestor de postulaciones para empleos en TI. Compara una oferta con tu perfil, su
 
 | Comparar, en la barra lateral | Adaptar el CV, con vista previa |
 |---|---|
-| <img src="docs/panel.png" width="230" alt="Panel de Calce: 6 de 7 requisitos cumplidos y el CV más cercano, con lo que no menciona"> | <img src="docs/editor.png" width="640" alt="Editor de CV: lo que pide la oferta, los campos del CV y la vista previa del PDF"> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/panel-oscuro.png"><img src="docs/panel.png" width="230" alt="Panel de Calce: cumples 6 de 7 requisitos, y cada uno muestra si está en el CV más cercano"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/editor-oscuro.png"><img src="docs/editor.png" width="640" alt="Editor de CV: lo que pide la oferta, los campos del CV y la vista previa del PDF"></picture> |
 
 *Datos ficticios.*
 
