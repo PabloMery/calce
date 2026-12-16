@@ -73,16 +73,22 @@ public final class PlantillaCv {
         return String.join("\n", partes);
     }
 
-    /** Ejemplo: CV_Ana_Perez_QA.pdf */
+    /**
+     * Primer nombre y primer apellido: "Ana María Pérez Soto" da CV_Ana_Perez_QA.pdf.
+     * Con cuatro palabras o más supone dos apellidos al final; con menos, usa las dos primeras.
+     */
     public static String nombreArchivo(Map<String, Object> cv, BaseCv base) {
         String[] palabras = java.text.Normalizer.normalize(texto(cv, "nombre"), java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
                 .split("[^A-Za-z0-9]+");
         StringBuilder archivo = new StringBuilder("CV");
-        for (int i = 0; i < Math.min(2, palabras.length); i++) {
-            if (!palabras[i].isEmpty()) {
-                archivo.append('_').append(Character.toUpperCase(palabras[i].charAt(0)))
-                        .append(palabras[i].substring(1).toLowerCase(java.util.Locale.ROOT));
+        List<String> elegidas = palabras.length >= 4
+                ? List.of(palabras[0], palabras[palabras.length - 2])
+                : List.of(palabras).subList(0, Math.min(2, palabras.length));
+        for (String palabra : elegidas) {
+            if (!palabra.isEmpty()) {
+                archivo.append('_').append(Character.toUpperCase(palabra.charAt(0)))
+                        .append(palabra.substring(1).toLowerCase(java.util.Locale.ROOT));
             }
         }
         String rol = switch (base) {

@@ -66,17 +66,15 @@ public class CalceService {
     public CvSalida guardarCv(CvEntrada entrada) {
         Perfil perfil = perfilActual();
         PlantillaCv.html(entrada.contenido()); // falla ahora, no al descargar
-        Set<String> cubre;
-        if (entrada.cubre() == null) {
-            // solo cuenta lo que además está en tu perfil
-            cubre = new TreeSet<>(extractor.extraer(PlantillaCv.textoPlano(entrada.contenido())));
-            cubre.retainAll(perfil.getHabilidades());
-        } else {
-            cubre = extractor.normalizar(entrada.cubre());
-            if (!perfil.getHabilidades().containsAll(cubre)) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "El CV menciona habilidades que no están en tu perfil");
-            }
+        // El texto se revisa siempre: es lo que termina en el PDF, diga lo que diga "cubre"
+        Set<String> mencionadas = extractor.extraer(PlantillaCv.textoPlano(entrada.contenido()));
+        Set<String> cubre = entrada.cubre() == null ? mencionadas : extractor.normalizar(entrada.cubre());
+        Set<String> fueraDelPerfil = new TreeSet<>(mencionadas);
+        fueraDelPerfil.addAll(cubre);
+        fueraDelPerfil.removeAll(perfil.getHabilidades());
+        if (!fueraDelPerfil.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El CV menciona habilidades que no están en tu perfil: " + String.join(", ", fueraDelPerfil));
         }
         Cv cv = cvs.save(new Cv(perfil, entrada.base(), entrada.contenido(), cubre));
         return salida(cv, perfil);

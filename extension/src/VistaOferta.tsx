@@ -1,0 +1,102 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { api, ErrorApi, etiquetaBase, mensajeDe, urlPdfCv, type Comparacion, type Cv, type Oferta } from './api'
+import { Calce } from './Calce'
+
+/** Para páginas que no dejan seleccionar, PDF o correos. Panel escucha el cambio en storage. */
+export function PegarOferta() {
+  const [texto, setTexto] = useState('')
+
+  function comparar(evento: FormEvent) {
+    evento.preventDefault()
+    chrome.storage.session.set({ oferta: { texto: texto.trim(), url: '', titulo: '' } satisfies Oferta })
+  }
+
+  return (
+    <form onSubmit={comparar}>
+      <p>Selecciona el texto de una oferta, haz clic derecho y elige <b>Comparar con Calce</b>.</p>
+      <label>O pega el texto aquí
+        <textarea rows={8} value={texto} onChange={(e) => setTexto(e.target.value)} />
+      </label>
+      <button disabled={!texto.trim()}>Comparar</button>
+    </form>
+  )
+}
+
+export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
+  oferta: Oferta
+  version: number
+  cvs: Cv[]
+  alComparar: (cvSugerido: number | null) => void
+  alGuardar: () => void
+}) {
+  const [resultado, setResultado] = useState<Comparacion | null>(null)
+  const [fallo, setFallo] = useState(false)
+  const [titulo, setTitulo] = useState(oferta.titulo)
+  const [empresa, setEmpresa] = useState('')
+  const [aviso, setAviso] = useState('')
+  const [guardando, setGuardando] = useState(false)
+
+  useEffect(() => {
+    let vigente = true
+    api.comparar(oferta.texto)
+      .then((r) => {
+        if (!vigente) return
+        setResultado(r); setFallo(false)
+        alComparar(r.cvReutilizable)
+      })
+      .catch(() => {
+        if (!vigente) return
+        setResultado(null); setFallo(true) // Panel ya muestra el motivo
+        alComparar(null)
+      })
+    return () => { vigente = false }
+  }, [oferta.texto, version, alComparar])
+
+  useEffect(() => () => alComparar(null), [alComparar])
+
+  async function guardar(evento: FormEvent) {
+    evento.preventDefault()
+    setGuardando(true)
+    setAviso('')
+    try {
+      await api.guardarPostulacion({ ...oferta, titulo, empresa })
+      setAviso('Postulación guardada.')
+      alGuardar()
+    } catch (e) {
+      setAviso(e instanceof ErrorApi && e.status === 409 ? 'Ya guardaste esta oferta.' : mensajeDe(e))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  const cv = cvs.find((c) => c.id === resultado?.cvReutilizable)
+
+  return (
+    <>
+      {!resultado && <p className="vacio">{fallo ? 'No se pudo comparar esta oferta.' : 'Comparando…'}</p>}
+      {resultado && <Calce resultado={resultado} />}
+      {cv && (
+        <p className="sugerido">
+          <span>Tu CV <b>{etiquetaBase(cv.base)}</b> sirve para esta oferta</span>
+          <a href={urlPdfCv(cv.id)} target="_blank" rel="noreferrer">Ver PDF</a>
+        </p>
+      )}
+
+      <form className="separado" onSubmit={guardar}>
+        <label>Cargo
+          <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={200} required />
+        </label>
+        <label>Empresa
+          <input value={empresa} onChange={(e) => setEmpresa(e.target.value)} maxLength={200} />
+        </label>
+        <div className="fila">
+          <button disabled={guardando}>Guardar postulación</button>
+          <button type="button" className="secundario" onClick={() => chrome.storage.session.remove('oferta')}>
+            Otra oferta
+          </button>
+        </div>
+        <p role="status">{aviso}</p>
+      </form>
+    </>
+  )
+}

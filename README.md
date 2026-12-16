@@ -24,6 +24,7 @@ JDK 21, Maven 3.9 y Docker.
 
 ## Límites actuales
 - El extractor solo reconoce las tecnologías de su catálogo.
+- Un CV se rechaza si su texto menciona una tecnología del catálogo que no está en el perfil; lo que el catálogo no conoce no se detecta.
 - No distingue un requisito obligatorio de uno deseable, ni frases como "no se requiere Java".
 
 ## Extensión (Chrome y Firefox)
@@ -33,3 +34,5 @@ JDK 21, Maven 3.9 y Docker.
 Chrome: en `chrome://extensions`, modo de desarrollador, carga `extension/dist`.
 Firefox: en `about:debugging`, carga `extension/dist-firefox/manifest.json` como complemento temporal.
 El backend debe estar corriendo en 127.0.0.1:8080.
+
+Para comparar, selecciona el texto de una oferta y elige **Comparar con Calce** en el menú del clic derecho, o pega el texto en la pestaña Oferta. El panel sigue el tema claro u oscuro del navegador. Requiere Chrome 116 o Firefox 128.

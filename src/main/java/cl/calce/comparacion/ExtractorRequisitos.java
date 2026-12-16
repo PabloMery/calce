@@ -23,10 +23,16 @@ public class ExtractorRequisitos {
         agregar("typescript", "typescript");
         agregar("react", "react", "react.js", "react native");
         agregar("node.js", "node.js", "nodejs");
+        agregar("express.js", "express.js", "expressjs"); // "express" solo es una palabra común
+        agregar("microservicios", "microservicios", "microservicio", "microservices");
         agregar("api rest", "api rest", "apis rest", "rest api", "rest apis", "restful");
         agregar("sql", "sql");
         agregar("postgresql", "postgresql", "postgres");
+        agregar("mysql", "mysql");
+        agregar("sql server", "sql server");
+        agregar("oracle", "oracle");
         agregar("mongodb", "mongodb");
+        agregar("aws", "aws", "amazon web services");
         agregar("git", "git");
         agregar("docker", "docker");
         agregar("ci/cd", "ci/cd", "integración continua");

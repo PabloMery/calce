@@ -62,6 +62,17 @@ class ApiTest {
     }
 
     @Test
+    void rechazaUnCvCuyoTextoMencionaAlgoFueraDelPerfil() throws Exception {
+        perfil();
+        String contenido = "\"contenido\": {\"nombre\": \"Prueba\", \"titulo\": \"Java y Docker\"}";
+
+        json("/api/cvs", "{\"base\": \"QA\", " + contenido + "}").andExpect(status().isConflict());
+        // declarar solo lo que sí tienes no sirve para esconder el resto
+        json("/api/cvs", "{\"base\": \"QA\", " + contenido + ", \"cubre\": [\"java\"]}")
+                .andExpect(status().isConflict());
+    }
+
+    @Test
     void noGuardaDosVecesLaMismaOferta() throws Exception {
         String oferta = "{\"titulo\": \"Dev Jr\", \"url\": \"https://ejemplo.cl/1\", \"texto\": \"Java\"}";
 
@@ -107,10 +118,10 @@ class ApiTest {
     void generaElPdfYLoGuardaAlEnviar() throws Exception {
         perfil();
         Number cv = idDe(json("/api/cvs", "{\"base\": \"QA\", \"contenido\": "
-                + "{\"nombre\": \"Ana Pérez\", \"titulo\": \"Java, SQL y Docker\"}}"));
+                + "{\"nombre\": \"Ana Pérez\", \"titulo\": \"Java y SQL\"}}"));
         Number id = idDe(json("/api/postulaciones", "{\"titulo\": \"Dev\", \"texto\": \"Java\"}"));
 
-        // "cubre" se dedujo del texto: Docker queda fuera porque no está en el perfil
+        // "cubre" se dedujo del texto
         mvc.perform(get("/api/cvs"))
                 .andExpect(jsonPath("$[0].cubre.length()").value(2));
         mvc.perform(get("/api/cvs/{id}/pdf", cv))
