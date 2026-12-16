@@ -12,7 +12,7 @@ const contenido: ContenidoCv = {
     { titulo: 'PROYECTOS', parrafos: [], categorias: [], entradas: [{ titulo: 'App', detalle: '', logros: ['Java'] }] },
   ],
 }
-const detalle = (c: ContenidoCv) => ({ id: 7, base: 'QA' as const, adaptado: false, contenido: c, desactualizado: false })
+const detalle = (c: ContenidoCv) => ({ id: 7, base: 'QA' as const, adaptado: false, nombre: null, contenido: c, desactualizado: false })
 const boton = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
 const titulos = () => screen.getAllByLabelText<HTMLInputElement>('Título de la sección').map((i) => i.value)
 
@@ -31,12 +31,12 @@ it('crea un CV y después sigue editando el mismo', async () => {
   fireEvent.change(await screen.findByLabelText(/^Tipo/), { target: { value: 'QA' } })
   fireEvent.click(boton('Guardar CV'))
   await screen.findByText('CV guardado.')
-  expect(crear).toHaveBeenCalledWith('QA', expect.objectContaining({ nombre: 'Ana' }), false)
+  expect(crear).toHaveBeenCalledWith('QA', expect.objectContaining({ nombre: 'Ana' }), false, '')
   expect(location.search).toBe('?cv=7')
 
   fireEvent.change(screen.getByLabelText('Título profesional'), { target: { value: 'QA' } })
   fireEvent.click(boton('Guardar CV'))
-  await waitFor(() => expect(editar).toHaveBeenCalledWith(7, expect.objectContaining({ titulo: 'QA' })))
+  await waitFor(() => expect(editar).toHaveBeenCalledWith(7, expect.objectContaining({ titulo: 'QA' }), ''))
   expect(crear).toHaveBeenCalledTimes(1)
 })
 
@@ -150,7 +150,7 @@ it('adaptar guarda una copia y muestra qué falta mencionar', async () => {
   vi.spyOn(api, 'comparar').mockResolvedValue({
     requisitos: ['docker', 'java', 'sql'], cumples: ['java', 'sql'], teFalta: ['docker'], sugerencia: null,
   })
-  const crear = vi.spyOn(api, 'crearCv').mockResolvedValue({ ...detalle(contenido), id: 8, adaptado: true })
+  const crear = vi.spyOn(api, 'crearCv').mockResolvedValue({ ...detalle(contenido), id: 8, adaptado: true, nombre: 'Datos' })
   const editar = vi.spyOn(api, 'editarCv')
   render(<Editor id={7} adaptar />)
 
@@ -160,8 +160,17 @@ it('adaptar guarda una copia y muestra qué falta mencionar', async () => {
     'java ✓ En tu CV', 'sql + Falta en tu CV', 'docker ✕ No la tienes',
   ])
 
+  const nombre = screen.getByLabelText<HTMLInputElement>(/^Nombre de este CV/)
+  expect(nombre.value).toBe('Dev Jr') // parte del cargo de la oferta
+  fireEvent.change(nombre, { target: { value: 'Datos' } })
   fireEvent.click(boton('Guardar CV'))
-  await screen.findByRole('heading', { name: 'CV QA adaptado n.º 8' })
-  expect(crear).toHaveBeenCalledWith('QA', contenido, true)
+  await screen.findByRole('heading', { name: 'CV Datos (QA n.º 8)' })
+  expect(crear).toHaveBeenCalledWith('QA', contenido, true, 'Datos')
   expect(editar).not.toHaveBeenCalled() // el original no se toca
+
+  // cambiar solo el nombre también cuenta como un cambio por guardar
+  editar.mockResolvedValue({ ...detalle(contenido), id: 8, adaptado: true, nombre: 'BI' })
+  fireEvent.change(nombre, { target: { value: 'BI' } })
+  fireEvent.click(boton('Guardar CV'))
+  await waitFor(() => expect(editar).toHaveBeenCalledWith(8, contenido, 'BI'))
 })

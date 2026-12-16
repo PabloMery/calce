@@ -88,11 +88,10 @@ public final class PlantillaCv {
     /**
      * Primer nombre y primer apellido: "Ana María Pérez Soto" da CV_Ana_Perez_QA.pdf.
      * Con cuatro palabras o más supone dos apellidos al final; con menos, usa las dos primeras.
+     * Si el CV tiene nombre propio, va en lugar del tipo: CV_Ana_Perez_Desarrollador_Web.pdf.
      */
-    public static String nombreArchivo(ContenidoCv cv, BaseCv base) {
-        String[] palabras = java.text.Normalizer.normalize(cv.nombre(), java.text.Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .split("[^A-Za-z0-9]+");
+    public static String nombreArchivo(ContenidoCv cv, BaseCv base, String propio) {
+        String[] palabras = sinTildes(cv.nombre()).split("[^A-Za-z0-9]+");
         StringBuilder archivo = new StringBuilder("CV");
         List<String> elegidas = palabras.length >= 4
                 ? List.of(palabras[0], palabras[palabras.length - 2])
@@ -108,7 +107,12 @@ public final class PlantillaCv {
             case FULLSTACK -> "FullStack";
             case GENERAL -> "General";
         };
-        return archivo.append('_').append(rol).append(".pdf").toString();
+        String fin = propio == null ? "" : sinTildes(propio).replaceAll("[^A-Za-z0-9]+", "_").replaceAll("^_|_$", "");
+        return archivo.append('_').append(fin.isEmpty() ? rol : fin).append(".pdf").toString();
+    }
+
+    private static String sinTildes(String texto) {
+        return java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
     }
 
     private static String escapar(String s) {

@@ -8,6 +8,8 @@ import { estaVacia, NUEVO, PISTAS_CONTACTO, seccion, tipoDeEntrada } from './con
 import { Requisitos } from './Requisitos'
 import { VistaPrevia } from './VistaPrevia'
 
+const LARGO_NOMBRE = 80 // el mismo límite de la API
+
 /** Crea un CV (sin id), edita uno guardado o, con "adaptar", parte de una copia para la oferta abierta. */
 export function Editor({ id: idInicial, adaptar = false }: { id: number | null; adaptar?: boolean }) {
   const [id, setId] = useState(adaptar ? null : idInicial)
@@ -15,6 +17,8 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
   const [oferta, setOferta] = useState<Oferta | null>(null)
   const [menciona, setMenciona] = useState<string[]>([])
   const [base, setBase] = useState<BaseCv>('GENERAL')
+  const [nombre, setNombre] = useState('')
+  const [nombreGuardado, setNombreGuardado] = useState('')
   const [contenido, setContenido] = useState<ContenidoCv | null>(null)
   const [guardado, setGuardado] = useState<ContenidoCv | null>(null)
   const [quitado, setQuitado] = useState<ContenidoCv | null>(null) // a lo que vuelve "Deshacer"
@@ -22,7 +26,7 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
   const [aviso, setAviso] = useState('')
   const [error, setError] = useState('')
   const botonDeshacer = useRef<HTMLButtonElement>(null)
-  const hayCambios = contenido !== guardado
+  const hayCambios = contenido !== guardado || nombre !== nombreGuardado
 
   // el botón que se usó para quitar ya no existe: el foco pasa a "Deshacer"
   useEffect(() => { if (quitado) botonDeshacer.current?.focus() }, [quitado])
@@ -31,7 +35,14 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
     let vigente = true
     const pedido = idInicial === null
       ? api.verPerfil().then((p) => ({ ...NUEVO, nombre: p.nombre }))
-      : api.verCv(idInicial).then((cv) => { if (vigente) { setBase(cv.base); setAdaptado(adaptar || cv.adaptado) } return cv.contenido })
+      : api.verCv(idInicial).then((cv) => {
+        if (vigente) {
+          setBase(cv.base)
+          setAdaptado(adaptar || cv.adaptado)
+          if (!adaptar) { setNombre(cv.nombre ?? ''); setNombreGuardado(cv.nombre ?? '') }
+        }
+        return cv.contenido
+      })
     pedido
       .then((c) => { if (vigente) { setContenido(c); setGuardado(c) } })
       .catch((e) => { if (vigente) setError(mensajeDe(e)) })
@@ -40,7 +51,12 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
 
   useEffect(() => {
     // se lee una sola vez: comparar otra oferta en el panel no debe cambiar la de esta pestaña
-    if (adaptar) chrome.storage.session.get('oferta').then((d) => setOferta((d.oferta as Oferta) ?? null))
+    if (!adaptar) return
+    chrome.storage.session.get('oferta').then((d) => {
+      const abierta = (d.oferta as Oferta) ?? null
+      const sugerido = (abierta?.titulo ?? '').slice(0, LARGO_NOMBRE)
+      setOferta(abierta); setNombre(sugerido); setNombreGuardado(sugerido)
+    })
   }, [adaptar])
 
   useEffect(() => {
@@ -72,8 +88,10 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
     setError('')
     setAviso('')
     try {
-      const cv = id === null ? await api.crearCv(base, contenido, adaptado) : await api.editarCv(id, contenido)
+      const cv = id === null ? await api.crearCv(base, contenido, adaptado, nombre)
+        : await api.editarCv(id, contenido, nombre)
       setId(cv.id)
+      setNombreGuardado(nombre)
       setGuardado(contenido) // si seguiste escribiendo mientras guardaba, eso queda pendiente
       history.replaceState(null, '', `?cv=${cv.id}`) // recargar abre este CV, no otro nuevo
       setAviso(cv.desactualizado
@@ -88,7 +106,7 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
 
   return (
     <main className="editor">
-      <h1>{id !== null ? `CV ${nombreCv({ id, base, adaptado })}`
+      <h1>{id !== null ? `CV ${nombreCv({ id, base, adaptado, nombre: nombreGuardado })}`
         : adaptar ? `Adaptar CV ${etiquetaBase(base)}` : 'Nuevo CV'}</h1>
       <div className="columnas">
         <form onSubmit={guardar}>
@@ -102,6 +120,13 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
                 {BASES.map((b) => <option key={b} value={b}>{etiquetaBase(b)}</option>)}
               </select>
               <small>Si ya tienes uno de este tipo, el nuevo lo reemplaza en las sugerencias.</small>
+            </label>
+          )}
+          {adaptado && (
+            <label>Nombre de este CV
+              <input value={nombre} maxLength={LARGO_NOMBRE} placeholder="Por ejemplo, Desarrollador Web"
+                onChange={(e) => { setNombre(e.target.value); setAviso('') }} />
+              <small>Lo verás en tu lista de CV y será parte del nombre del PDF, que también ve la empresa.</small>
             </label>
           )}
           <label>Nombre

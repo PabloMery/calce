@@ -16,6 +16,7 @@ public class Cv {
     @Enumerated(EnumType.STRING)
     private BaseCv base;
     private boolean adaptado;
+    private String nombre;
     @JdbcTypeCode(SqlTypes.JSON)
     private ContenidoCv contenido;
     @JdbcTypeCode(SqlTypes.JSON)
@@ -36,9 +37,14 @@ public class Cv {
         this.cubre = cubre;
     }
 
+    public void renombrar(String nombre) {
+        this.nombre = nombre;
+    }
+
     public Long getId() { return id; }
     public BaseCv getBase() { return base; }
     public boolean isAdaptado() { return adaptado; }
+    public String getNombre() { return nombre; }
     public ContenidoCv getContenido() { return contenido; }
     public Set<String> getCubre() { return cubre; }
 }
