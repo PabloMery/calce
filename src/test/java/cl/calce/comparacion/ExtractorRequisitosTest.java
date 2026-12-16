@@ -70,6 +70,7 @@ class ExtractorRequisitosTest {
                 extractor.extraer("Python (idealmente Django), servicios web (API REST y SOAP) y Linux. "
                         + "Power BI, ERPs como Odoo, metodologías ágiles (Scrum, Kanban) y UML"));
         assertEquals(Set.of("aws", "mage", "airflow"), extractor.extraer("Conocimientos en AWS, Mage y Airflow."));
+        assertEquals(Set.of("fastapi"), extractor.extraer("FastAPI"));
         assertEquals(Set.of("blazor", "entity framework", "swagger", "sql", "pl/sql",
                         "pruebas unitarias", "pruebas de integración"),
                 extractor.extraer("Blazor Server, Entity Framework Core, OpenAPI/Swagger, PL/SQL "

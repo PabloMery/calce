@@ -96,6 +96,12 @@ public class CalceController {
                 .body(archivo.datos());
     }
 
+    @PutMapping("/postulaciones/{id}")
+    public PostulacionSalida editarPostulacion(@PathVariable Long id,
+                                               @Valid @RequestBody PostulacionCambios cambios) {
+        return servicio.editarPostulacion(id, cambios);
+    }
+
     @PatchMapping("/postulaciones/{id}/estado")
     public PostulacionSalida cambiarEstado(@PathVariable Long id,
                                            @Valid @RequestBody CambioEstado cambio) {

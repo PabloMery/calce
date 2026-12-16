@@ -27,6 +27,13 @@ public class Oferta {
         this.requisitos = requisitos;
     }
 
+    /** El texto y los requisitos no cambian: son lo que se comparó. */
+    public void corregir(String titulo, String empresa, String url) {
+        this.titulo = titulo;
+        this.empresa = empresa;
+        this.url = url;
+    }
+
     public Long getId() { return id; }
     public String getTitulo() { return titulo; }
     public String getEmpresa() { return empresa; }

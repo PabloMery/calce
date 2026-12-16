@@ -95,6 +95,23 @@ class ApiTest {
     }
 
     @Test
+    void editaUnaPostulacionSinRepetirEnlaces() throws Exception {
+        json("/api/postulaciones", "{\"titulo\": \"Otra\", \"url\": \"https://ejemplo.cl/1\", \"texto\": \"Java\"}");
+        Number id = idDe(json("/api/postulaciones",
+                "{\"titulo\": \"Dev\", \"empresa\": \"https://ejemplo.cl/2\", \"texto\": \"Java\"}"));
+        String cambios = "{\"titulo\": \"Dev Jr\", \"empresa\": \"Empresa\", \"url\": \"https://ejemplo.cl/%d\"}";
+
+        editar(id, cambios.formatted(2))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.titulo").value("Dev Jr"))
+                .andExpect(jsonPath("$.empresa").value("Empresa"))
+                .andExpect(jsonPath("$.url").value("https://ejemplo.cl/2"));
+        editar(id, cambios.formatted(2)).andExpect(status().isOk()); // conservar el propio no es repetir
+        editar(id, cambios.formatted(1)).andExpect(status().isConflict());
+        editar(id, "{\"titulo\": \" \"}").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void noCambiaElEstadoAntesDelEnvio() throws Exception {
         Number id = idDe(json("/api/postulaciones", "{\"titulo\": \"Dev\", \"texto\": \"Java\"}"));
 
@@ -185,6 +202,11 @@ class ApiTest {
 
     private ResultActions json(String ruta, String cuerpo) throws Exception {
         return mvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(cuerpo));
+    }
+
+    private ResultActions editar(Number id, String cuerpo) throws Exception {
+        return mvc.perform(put("/api/postulaciones/{id}", id)
+                .contentType(MediaType.APPLICATION_JSON).content(cuerpo));
     }
 
     private ResultActions estado(Number id, String estado) throws Exception {
