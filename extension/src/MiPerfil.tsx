@@ -1,22 +1,33 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { agregarHabilidades, api, mensajeDe } from './api'
 
+const VACIO = { nombre: '', habilidades: [] as string[] }
+
 export function MiPerfil({ version, alGuardar }: { version: number; alGuardar: () => void }) {
-  const [nombre, setNombre] = useState('')
-  const [habilidades, setHabilidades] = useState<string[]>([])
+  const [guardado, setGuardado] = useState(VACIO) // a lo que vuelve "Deshacer cambios"
+  const [nombre, setNombre] = useState(VACIO.nombre)
+  const [habilidades, setHabilidades] = useState(VACIO.habilidades)
   const [nueva, setNueva] = useState('')
   const [aviso, setAviso] = useState('')
   const editado = useRef(false) // una recarga no debe pisar lo que estés escribiendo
   const campoNueva = useRef<HTMLInputElement>(null)
+  const hayCambios = nombre !== guardado.nombre || habilidades !== guardado.habilidades || nueva !== ''
 
   useEffect(() => {
     api.verPerfil()
       .then((p) => {
-        if (editado.current) return
-        setNombre(p.nombre); setHabilidades([...p.habilidades].sort())
+        if (!editado.current) mostrar({ nombre: p.nombre, habilidades: [...p.habilidades].sort() })
       })
       .catch(() => { /* sin perfil o sin backend: Panel muestra el motivo */ })
   }, [version])
+
+  function mostrar(perfil: typeof VACIO) {
+    editado.current = false
+    setGuardado(perfil)
+    setNombre(perfil.nombre)
+    setHabilidades(perfil.habilidades)
+    setNueva('')
+  }
 
   function marcarCambio() {
     editado.current = true
@@ -40,9 +51,7 @@ export function MiPerfil({ version, alGuardar }: { version: number; alGuardar: (
     try {
       // incluye lo que quedó escrito sin pulsar ✓
       const p = await api.guardarPerfil(nombre, agregarHabilidades(habilidades, nueva))
-      editado.current = false
-      setNueva('')
-      setHabilidades([...p.habilidades].sort())
+      mostrar({ nombre: p.nombre, habilidades: [...p.habilidades].sort() })
       setAviso('Perfil guardado.')
       alGuardar()
     } catch (e) {
@@ -72,7 +81,13 @@ export function MiPerfil({ version, alGuardar }: { version: number; alGuardar: (
       </ul>
       <p className="detalle">Pon solo lo que puedas defender en una entrevista. Si quitas una habilidad,
         los CV que la mencionan quedan desactualizados.</p>
-      <button>Guardar perfil</button>
+      <div className="fila">
+        <button>Guardar perfil</button>
+        {hayCambios && (
+          <button type="button" className="secundario"
+            onClick={() => { mostrar(guardado); setAviso('Cambios deshechos.') }}>Deshacer cambios</button>
+        )}
+      </div>
       <p role="status">{aviso}</p>
     </form>
   )
