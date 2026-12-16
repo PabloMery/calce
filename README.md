@@ -1,6 +1,37 @@
 # Calce: conócete y arma tu CV
 
-Gestor de postulaciones para empleos en TI: compara una oferta con tu perfil, reutiliza CV ya creados y lleva el estado de cada postulación.
+Gestor de postulaciones para empleos en TI. Compara una oferta con tu perfil, sugiere el CV más cercano, te ayuda a adaptarlo y lleva el estado de cada postulación.
+
+| Comparar, en la barra lateral | Adaptar el CV, con vista previa |
+|---|---|
+| <img src="docs/panel.png" width="230" alt="Panel de Calce: 6 de 7 requisitos cumplidos y el CV más cercano, con lo que no menciona"> | <img src="docs/editor.png" width="640" alt="Editor de CV: lo que pide la oferta, los campos del CV y la vista previa del PDF"> |
+
+*Datos ficticios.*
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+    O[Texto de la oferta] --> X[Extractor de requisitos]
+    P[Tu perfil] --> C[Comparador]
+    X --> C
+    V[(Tus CV)] --> C
+    C --> S[CV más cercano<br/>y qué le falta]
+    S --> A[Adaptar en el editor]
+    A --> D[PDF y postulación]
+```
+
+La extensión (React y TypeScript) habla con un backend local (Java 21 y Spring Boot), que guarda todo en PostgreSQL.
+
+## Decisiones de diseño
+
+- **Un CV nunca declara algo que no está en tu perfil.** El backend revisa el texto completo del CV, no una lista aparte, y rechaza lo que no calza.
+- **Sin IA para comparar.** Un catálogo con expresiones regulares es gratis, inmediato y explicable: siempre se sabe por qué se detectó un requisito.
+- **La sugerencia explica su motivo.** Gana el CV que menciona más de lo que cumples; en empate, el más enfocado y luego el más nuevo.
+- **Adaptar crea una copia.** El CV base no cambia ni queda desactualizado.
+- **El PDF enviado se guarda tal cual.** Aunque después edites el CV, sabes qué recibió cada empresa.
+- **Una sola plantilla.** El backend dibuja la vista previa y el PDF con el mismo código.
+- **Pruebas contra un PostgreSQL real,** con Testcontainers, en vez de una base simulada.
 
 ## Requisitos
 Docker. Para desarrollar, también JDK 21 y Maven 3.9.
@@ -45,8 +76,8 @@ Restaurar **reemplaza** los datos actuales por los del respaldo:
 
 ## Límites actuales
 - El backend rechaza las peticiones hechas por sitios web, pero no tiene usuarios ni contraseñas: cualquier programa de tu equipo puede usarlo.
-- El extractor solo reconoce las tecnologías de su catálogo.
-- Un CV se rechaza si su texto menciona una tecnología del catálogo que no está en el perfil; lo que el catálogo no conoce no se detecta.
+- El extractor solo reconoce las tecnologías de su catálogo y las habilidades de tu perfil, escritas igual.
+- Un CV se rechaza si menciona una tecnología del catálogo que no está en el perfil. Lo que el catálogo no conoce no se detecta, y tampoco la experiencia o los logros inventados.
 - No distingue un requisito obligatorio de uno deseable, ni frases como "no se requiere Java".
 
 ## Extensión (Chrome y Firefox)

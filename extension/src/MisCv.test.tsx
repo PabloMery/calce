@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Cv, Postulacion } from './api'
 import { MisCv } from './MisCv'
 
-const cv = (id: number, desactualizado: boolean): Cv => ({ id, base: 'QA', cubre: ['java'], desactualizado })
+const cv = (id: number, desactualizado: boolean): Cv => ({ id, base: 'QA', adaptado: false, cubre: ['java'], desactualizado })
 const enviadaCon = (cvId: number): Postulacion => ({
   id: 1, titulo: 'Dev', empresa: null, url: null, enviadaEn: null, estado: 'ENVIADA', cvId,
 })

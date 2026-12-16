@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { api, enlaceSeguro, etiquetaBase, etiquetaEstado, mensajeDe, urlPdfEnviado, type Cv, type Estado, type Postulacion } from './api'
+import { api, enlaceSeguro, etiquetaEstado, mensajeDe, nombreCv, urlPdfEnviado, type Cv, type Estado, type Postulacion } from './api'
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })
 
@@ -108,7 +108,7 @@ function Envio({ cvs, sugerido, alEnviar }: {
         <option value="">¿Con qué CV?</option>
         {cvs.map((cv) => (
           <option key={cv.id} value={cv.id}>
-            {etiquetaBase(cv.base)} n.º {cv.id}
+            {nombreCv(cv)}
             {cv.id === sugerido ? ' (sugerido)' : cv.desactualizado ? ' (desactualizado)' : ''}
           </option>
         ))}

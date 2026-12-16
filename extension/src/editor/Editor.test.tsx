@@ -12,16 +12,16 @@ const contenido: ContenidoCv = {
     { titulo: 'PROYECTOS', parrafos: [], categorias: [], entradas: [{ titulo: 'App', detalle: '', logros: ['Java'] }] },
   ],
 }
-const detalle = (c: ContenidoCv) => ({ id: 7, base: 'QA' as const, contenido: c, desactualizado: false })
+const detalle = (c: ContenidoCv) => ({ id: 7, base: 'QA' as const, adaptado: false, contenido: c, desactualizado: false })
 const boton = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
 const titulos = () => screen.getAllByLabelText<HTMLInputElement>('Título de la sección').map((i) => i.value)
 
 beforeEach(() => {
   vi.spyOn(api, 'verCv').mockResolvedValue(detalle(contenido))
-  vi.spyOn(api, 'vistaPrevia').mockResolvedValue({ html: '' })
+  vi.spyOn(api, 'vistaPrevia').mockResolvedValue({ html: '', menciona: ['java'] })
   vi.spyOn(api, 'verPerfil').mockResolvedValue({ nombre: 'Ana', habilidades: [] })
 })
-afterEach(() => { cleanup(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); history.replaceState(null, '', '/') })
 
 it('crea un CV y después sigue editando el mismo', async () => {
   const crear = vi.spyOn(api, 'crearCv').mockResolvedValue(detalle(contenido))
@@ -31,7 +31,7 @@ it('crea un CV y después sigue editando el mismo', async () => {
   fireEvent.change(await screen.findByLabelText(/^Tipo/), { target: { value: 'QA' } })
   fireEvent.click(boton('Guardar CV'))
   await screen.findByText('CV guardado.')
-  expect(crear).toHaveBeenCalledWith('QA', expect.objectContaining({ nombre: 'Ana' }))
+  expect(crear).toHaveBeenCalledWith('QA', expect.objectContaining({ nombre: 'Ana' }), false)
   expect(location.search).toBe('?cv=7')
 
   fireEvent.change(screen.getByLabelText('Título profesional'), { target: { value: 'QA' } })
@@ -125,3 +125,24 @@ it.each([
   ['PROYECTOS DESTACADOS', 'Proyecto'], ['PRÁCTICA PROFESIONAL', 'Experiencia'],
   ['CURSOS Y CERTIFICACIONES', 'Estudio'], ['VOLUNTARIADO', 'Experiencia, proyecto o estudio'],
 ])('en %s se agrega: %s', (titulo, nombre) => expect(tipoDeEntrada(titulo).nombre).toBe(nombre))
+
+it('adaptar guarda una copia y muestra qué falta mencionar', async () => {
+  const oferta = { texto: 'Java, SQL y Docker', url: '', titulo: 'Dev Jr' }
+  vi.stubGlobal('chrome', { storage: { session: { get: vi.fn().mockResolvedValue({ oferta }) } } })
+  vi.spyOn(api, 'comparar').mockResolvedValue({
+    requisitos: ['docker', 'java', 'sql'], cumples: ['java', 'sql'], teFalta: ['docker'], sugerencia: null,
+  })
+  const crear = vi.spyOn(api, 'crearCv').mockResolvedValue({ ...detalle(contenido), id: 8, adaptado: true })
+  const editar = vi.spyOn(api, 'editarCv')
+  render(<Editor id={7} adaptar />)
+
+  const bloque = async (nombre: string) => (await screen.findByRole('list', { name: nombre })).textContent
+  expect(await bloque('Ya lo menciona')).toBe('java') // lo que responde la vista previa
+  expect(await bloque('Está en tu perfil, pero no en este CV')).toBe('sql')
+  expect(await bloque('No está en tu perfil')).toBe('docker')
+
+  fireEvent.click(boton('Guardar CV'))
+  await screen.findByRole('heading', { name: 'CV QA adaptado n.º 8' })
+  expect(crear).toHaveBeenCalledWith('QA', contenido, true)
+  expect(editar).not.toHaveBeenCalled() // el original no se toca
+})

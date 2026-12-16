@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { api, etiquetaBase, mensajeDe, urlPdfCv, type Cv, type Postulacion } from './api'
+import { api, mensajeDe, nombreCv, urlPdfCv, type Cv, type Postulacion } from './api'
 
 export function MisCv({ cvs, postulaciones, sugerido, alBorrar }: {
   cvs: Cv[]; postulaciones: Postulacion[]; sugerido: number | null; alBorrar: () => void
 }) {
-  const vigentes = cvs.filter((cv) => !cv.desactualizado)
+  const vigentes = cvs.filter((cv) => !cv.desactualizado && !cv.adaptado)
+  const adaptados = cvs.filter((cv) => !cv.desactualizado && cv.adaptado)
   const anteriores = cvs.filter((cv) => cv.desactualizado)
   // el backend aplica la misma regla: un CV enviado es parte del historial
   const enUso = new Set(postulaciones.map((p) => p.cvId))
@@ -14,11 +15,17 @@ export function MisCv({ cvs, postulaciones, sugerido, alBorrar }: {
 
   return (
     <>
-      {vigentes.length === 0 && (
+      {vigentes.length + adaptados.length === 0 && (
         <p className="vacio">Tu perfil cambió y ningún CV está al día. Edítalos para reutilizarlos.</p>
       )}
       <Lista cvs={vigentes} sugerido={sugerido} />
       {nuevo}
+      {adaptados.length > 0 && (
+        <details className="neutro">
+          <summary>Adaptados a una oferta ({adaptados.length})</summary>
+          <Lista cvs={adaptados} sugerido={sugerido} />
+        </details>
+      )}
       {anteriores.length > 0 && (
         <details>
           <summary>⚠ Desactualizados ({anteriores.length})</summary>
@@ -79,14 +86,14 @@ function Lista({ cvs, sugerido }: { cvs: Cv[]; sugerido: number | null }) {
       {cvs.map((cv) => (
         <li key={cv.id}>
           <div className="encabezado">
-            <b>{etiquetaBase(cv.base)} <small>n.º {cv.id}</small></b>
+            <b>{nombreCv(cv)}</b>
             <span className="fila">
               <a href={`editor.html?cv=${cv.id}`} target="_blank" rel="noreferrer"
-                aria-label={`Editar ${etiquetaBase(cv.base)} n.º ${cv.id}`}>Editar</a>
+                aria-label={`Editar ${nombreCv(cv)}`}>Editar</a>
               <a href={urlPdfCv(cv.id)} target="_blank" rel="noreferrer">Ver PDF</a>
             </span>
           </div>
-          {cv.id === sugerido && <p className="destacado">Sirve para esta oferta</p>}
+          {cv.id === sugerido && <p className="destacado">El más cercano a esta oferta</p>}
           <p className="detalle">{[...cv.cubre].sort().join(', ')}</p>
         </li>
       ))}

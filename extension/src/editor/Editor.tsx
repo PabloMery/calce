@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
-  api, avisarCambio, BASES, etiquetaBase, mensajeDe, urlPdfCv, type BaseCv, type ContenidoCv, type Seccion,
+  api, avisarCambio, BASES, etiquetaBase, mensajeDe, nombreCv, urlPdfCv, type BaseCv, type ContenidoCv, type Oferta,
+  type Seccion,
 } from '../api'
 import { Bloques } from './Bloques'
 import { estaVacia, NUEVO, PISTAS_CONTACTO, seccion, tipoDeEntrada } from './contenido'
+import { Requisitos } from './Requisitos'
 import { VistaPrevia } from './VistaPrevia'
 
-/** Crea un CV (sin id) o edita uno guardado. */
-export function Editor({ id: idInicial }: { id: number | null }) {
-  const [id, setId] = useState(idInicial)
+/** Crea un CV (sin id), edita uno guardado o, con "adaptar", parte de una copia para la oferta abierta. */
+export function Editor({ id: idInicial, adaptar = false }: { id: number | null; adaptar?: boolean }) {
+  const [id, setId] = useState(adaptar ? null : idInicial)
+  const [adaptado, setAdaptado] = useState(adaptar)
+  const [oferta, setOferta] = useState<Oferta | null>(null)
+  const [menciona, setMenciona] = useState<string[]>([])
   const [base, setBase] = useState<BaseCv>('GENERAL')
   const [contenido, setContenido] = useState<ContenidoCv | null>(null)
   const [guardado, setGuardado] = useState<ContenidoCv | null>(null)
@@ -26,12 +31,17 @@ export function Editor({ id: idInicial }: { id: number | null }) {
     let vigente = true
     const pedido = idInicial === null
       ? api.verPerfil().then((p) => ({ ...NUEVO, nombre: p.nombre }))
-      : api.verCv(idInicial).then((cv) => { if (vigente) setBase(cv.base); return cv.contenido })
+      : api.verCv(idInicial).then((cv) => { if (vigente) { setBase(cv.base); setAdaptado(adaptar || cv.adaptado) } return cv.contenido })
     pedido
       .then((c) => { if (vigente) { setContenido(c); setGuardado(c) } })
       .catch((e) => { if (vigente) setError(mensajeDe(e)) })
     return () => { vigente = false }
-  }, [idInicial])
+  }, [idInicial, adaptar])
+
+  useEffect(() => {
+    // se lee una sola vez: comparar otra oferta en el panel no debe cambiar la de esta pestaña
+    if (adaptar) chrome.storage.session.get('oferta').then((d) => setOferta((d.oferta as Oferta) ?? null))
+  }, [adaptar])
 
   useEffect(() => {
     if (!hayCambios) return
@@ -62,7 +72,7 @@ export function Editor({ id: idInicial }: { id: number | null }) {
     setError('')
     setAviso('')
     try {
-      const cv = id === null ? await api.crearCv(base, contenido) : await api.editarCv(id, contenido)
+      const cv = id === null ? await api.crearCv(base, contenido, adaptado) : await api.editarCv(id, contenido)
       setId(cv.id)
       setGuardado(contenido) // si seguiste escribiendo mientras guardaba, eso queda pendiente
       history.replaceState(null, '', `?cv=${cv.id}`) // recargar abre este CV, no otro nuevo
@@ -78,10 +88,15 @@ export function Editor({ id: idInicial }: { id: number | null }) {
 
   return (
     <main className="editor">
-      <h1>{id === null ? 'Nuevo CV' : `CV ${etiquetaBase(base)} n.º ${id}`}</h1>
+      <h1>{id !== null ? `CV ${nombreCv({ id, base, adaptado })}`
+        : adaptar ? `Adaptar CV ${etiquetaBase(base)}` : 'Nuevo CV'}</h1>
       <div className="columnas">
         <form onSubmit={guardar}>
-          {id === null && (
+          {oferta && <Requisitos oferta={oferta} menciona={menciona} />}
+          {adaptar && id === null && (
+            <p className="detalle">Es una copia: tu CV original no cambia.</p>
+          )}
+          {id === null && !adaptar && (
             <label>Tipo
               <select value={base} onChange={(e) => setBase(e.target.value as BaseCv)}>
                 {BASES.map((b) => <option key={b} value={b}>{etiquetaBase(b)}</option>)}
@@ -128,7 +143,7 @@ export function Editor({ id: idInicial }: { id: number | null }) {
             </div>
           </div>
         </form>
-        <VistaPrevia contenido={contenido} />
+        <VistaPrevia contenido={contenido} alMencionar={setMenciona} />
       </div>
     </main>
   )
