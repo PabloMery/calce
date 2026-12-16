@@ -11,8 +11,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Escuchar en 127.0.0.1 no basta: cualquier página abierta en tu navegador también llega ahí.
- * Se rechazan las peticiones hechas por sitios web (Origin) y los dominios ajenos que apuntan
- * a este equipo (Host, el ataque "DNS rebinding"). La extensión usa otro esquema de origen.
+ * Si la petición trae Origin, debe ser el de una extensión: así quedan fuera los sitios web y los
+ * iframes aislados, que envían "null". También se rechazan los dominios ajenos que apuntan a este
+ * equipo (Host, el ataque "DNS rebinding").
  */
 @Component
 public class SoloLocal extends OncePerRequestFilter {
@@ -23,8 +24,8 @@ public class SoloLocal extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest peticion, HttpServletResponse respuesta,
                                     FilterChain cadena) throws ServletException, IOException {
         String origen = peticion.getHeader("Origin");
-        boolean esSitioWeb = origen != null && origen.matches("(?i)https?://.*");
-        if (esSitioWeb || !HOSTS.contains(peticion.getServerName())) {
+        boolean origenAjeno = origen != null && !origen.matches("(chrome|moz)-extension://.*");
+        if (origenAjeno || !HOSTS.contains(peticion.getServerName())) {
             respuesta.setStatus(HttpServletResponse.SC_FORBIDDEN);
             return;
         }

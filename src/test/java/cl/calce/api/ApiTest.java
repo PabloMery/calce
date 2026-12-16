@@ -61,6 +61,20 @@ class ApiTest {
                 .andExpect(status().isOk());
     }
 
+    /** Un formulario dentro de un iframe aislado llega con "Origin: null" y sin pedir permiso antes. */
+    @Test
+    void rechazaElEnvioDesdeUnOrigenAnonimo() throws Exception {
+        perfil();
+        Number cv = idDe(json("/api/cvs", cv("Java")));
+        Number id = idDe(json("/api/postulaciones", "{\"titulo\": \"Dev\", \"texto\": \"Java\"}"));
+
+        mvc.perform(multipart("/api/postulaciones/{id}/envio", id).param("cvId", cv.toString())
+                        .header("Origin", "null"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(get("/api/postulaciones")).andExpect(jsonPath("$[0].estado").value("GUARDADA"));
+    }
+
     @Test
     void sinPerfilNoSePuedeComparar() throws Exception {
         json("/api/comparaciones", "{\"texto\": \"Java\"}").andExpect(status().isNotFound());
