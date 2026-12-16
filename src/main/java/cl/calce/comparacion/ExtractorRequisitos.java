@@ -7,75 +7,221 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Reconoce en el texto de una oferta las tecnologías de un catálogo. No usa IA. */
 public class ExtractorRequisitos {
 
     private static final Map<String, Pattern> CATALOGO = new LinkedHashMap<>();
 
+    // Elegido según lo que piden 600 ofertas de TI (README). Lo que también es una palabra común
+    // lleva (?-i:...), que exige esas mayúsculas, o queda fuera: Go, Cursor, C, R.
     static {
-        agregar("java", "java", "java8", "java11", "java17", "java21");
-        agregar("spring boot", "spring boot", "springboot", "spring-boot");
-        agregar("c#", "c#");
-        agregar(".net", ".net", "asp.net", "dotnet");
-        agregar("blazor", "blazor");
-        agregar("entity framework", "entity framework");
-        agregar("python", "python");
-        agregar("django", "django");
-        agregar("fastapi", "fastapi", "fast api");
-        agregar("javascript", "javascript");
-        agregar("typescript", "typescript");
-        agregar("html", "html", "html5");
-        agregar("css", "css", "css3");
+        // Lenguajes
+        agregar("java", "java8", "java11", "java17", "java21");
+        agregar("c#");
+        agregar("c++");
+        agregar("python");
+        agregar("javascript");
+        agregar("typescript");
+        agregar("php");
+        agregar("kotlin");
+        agregar("golang");
+        agregarRegex("ruby", "ruby(?! on rails)");
+        agregarRegex("swift", "(?-i:Swift)");
+        agregar("bash");
+        agregar("powershell");
+
+        // Backend
+        agregarRegex("spring", "spring(?![ -]?boot)");
+        agregar("spring boot", "springboot", "spring-boot");
+        agregar("hibernate");
+        agregar("jpa");
+        agregar("maven");
+        agregar("quarkus");
+        agregar("weblogic");
+        agregar(".net", "asp.net", "dotnet");
+        agregar("blazor");
+        agregar("entity framework");
+        agregar("django");
+        agregar("fastapi", "fast api");
+        agregar("flask");
+        agregar("node.js", "nodejs", "node js", "node");
+        agregar("express.js", "expressjs"); // "express" solo es una palabra común
+        agregar("nestjs", "nest.js");
+        agregar("laravel");
+        agregar("ruby on rails");
+        agregar("microservicios", "microservicio", "microservices");
+        agregarRegex("api rest", "apis? rest|rest apis?|restful|servicios? rest|(?-i:REST)(?! assured)");
+        agregar("graphql");
+        agregar("grpc");
+        agregar("soap");
+        agregar("swagger", "openapi");
+        agregar("jwt");
+        agregar("oauth", "oauth2", "oauth 2.0", "oauth 2");
+
+        // Frontend, móvil y sitios
+        agregar("html", "html5");
+        agregar("css", "css3");
         // Saber React no es saber React Native: son requisitos distintos
         agregarRegex("react", "react(?:\\.js|js| js)?(?! native)");
-        agregar("react native", "react native");
-        agregar("angular", "angular", "angularjs");
-        agregar("vue", "vue", "vue.js", "vuejs");
-        agregar("php", "php");
-        agregar("kotlin", "kotlin");
-        agregar("node.js", "node.js", "nodejs", "node js", "node");
-        agregar("express.js", "express.js", "expressjs"); // "express" solo es una palabra común
-        agregar("microservicios", "microservicios", "microservicio", "microservices");
-        agregar("api rest", "api rest", "apis rest", "rest api", "rest apis", "restful",
-                "servicio rest", "servicios rest");
-        agregar("soap", "soap");
-        agregar("swagger", "swagger", "openapi");
-        agregar("sql", "sql");
-        agregar("pl/sql", "pl/sql", "plsql");
-        agregar("postgresql", "postgresql", "postgres");
-        agregar("mysql", "mysql");
-        agregar("sql server", "sql server");
-        agregar("oracle", "oracle");
-        agregar("mongodb", "mongodb");
-        agregar("aws", "aws", "amazon web services");
-        agregar("git", "git");
-        agregar("docker", "docker");
-        agregar("kubernetes", "kubernetes", "k8s");
-        agregar("azure", "azure");
-        agregar("google cloud", "google cloud", "gcp");
-        agregar("linux", "linux");
-        agregar("selenium", "selenium");
-        agregar("cypress", "cypress");
-        agregar("postman", "postman");
-        agregar("jira", "jira");
-        agregar("power bi", "power bi", "powerbi");
-        agregar("airflow", "airflow");
-        agregar("mage", "mage", "mage.ai", "mage ai");
-        agregar("odoo", "odoo");
-        agregar("ci/cd", "ci/cd", "integración continua");
-        agregar("pruebas unitarias", "pruebas unitarias", "unit testing", "unit tests",
+        agregar("react native");
+        agregar("next.js", "nextjs");
+        agregar("redux");
+        agregar("angular", "angularjs");
+        agregar("vue", "vue.js", "vuejs");
+        agregarRegex("astro", "(?-i:Astro)");
+        agregar("vite");
+        agregar("jquery");
+        agregar("bootstrap");
+        agregar("tailwind", "tailwindcss", "tailwind css");
+        agregar("figma");
+        agregar("android");
+        agregar("ios");
+        agregar("flutter");
+        agregar("ionic");
+        agregar("wordpress");
+        agregar("shopify");
+        agregar("woocommerce");
+        agregar("google analytics", "ga4");
+        agregar("google tag manager", "gtm");
+
+        // Bases de datos
+        agregar("sql");
+        agregar("nosql", "no sql", "no-sql");
+        agregar("pl/sql", "plsql");
+        agregar("postgresql", "postgres");
+        agregar("mysql");
+        agregar("mariadb");
+        agregar("sql server");
+        agregar("oracle");
+        agregar("mongodb");
+        agregar("redis");
+        agregar("dynamodb");
+        agregar("elasticsearch");
+        agregar("firebase", "firestore");
+        agregar("supabase");
+
+        // Datos
+        agregarRegex("excel", "(?-i:Excel|EXCEL)");
+        agregar("power bi", "powerbi");
+        agregar("tableau");
+        agregarRegex("looker", "looker(?: studio)?");
+        agregar("etl", "etls", "elt");
+        agregar("data warehouse");
+        agregar("data lake", "datalake");
+        agregar("snowflake");
+        agregar("redshift");
+        agregar("bigquery", "big query");
+        agregar("databricks");
+        agregarRegex("spark", "pyspark|apache spark|(?-i:Spark)");
+        agregar("dbt");
+        agregar("pandas");
+        agregar("kafka");
+        agregar("rabbitmq");
+        agregar("airflow");
+        agregar("mage", "mage.ai", "mage ai");
+
+        // Inteligencia artificial
+        agregar("machine learning");
+        agregar("llm", "llms");
+        agregarRegex("rag", "(?-i:RAG)");
+        agregar("langchain");
+        agregar("langgraph");
+        agregar("openai");
+        agregar("claude");
+        agregar("copilot", "github copilot");
+        agregar("mcp");
+        agregar("prompt engineering");
+
+        // Nube, operación y seguridad
+        agregar("aws", "amazon web services");
+        agregar("aws lambda", "aws lambdas", "lambda", "lambdas");
+        agregar("s3");
+        agregar("ec2");
+        agregarRegex("aws glue", "aws glue|(?-i:Glue)");
+        agregar("cloudformation");
+        agregarRegex("azure", "azure(?! devops)");
+        agregar("google cloud", "gcp");
+        agregar("serverless");
+        agregar("api gateway");
+        agregar("linux");
+        agregar("windows server");
+        agregar("active directory");
+        agregar("vmware");
+        agregar("docker");
+        agregar("kubernetes", "k8s");
+        agregar("openshift");
+        agregarRegex("helm", "(?-i:Helm)");
+        agregar("terraform");
+        agregar("ansible");
+        agregar("nginx");
+        agregar("prometheus");
+        agregar("grafana");
+        agregar("datadog");
+        agregar("owasp");
+        agregar("siem");
+        agregar("git");
+        agregarRegex("github", "github(?! actions| copilot)");
+        agregar("gitlab");
+        agregar("bitbucket");
+        agregar("ci/cd", "ci / cd", "ci-cd", "integración continua");
+        agregar("github actions");
+        agregar("jenkins");
+        agregar("azure devops");
+
+        // Pruebas y calidad
+        agregar("pruebas unitarias", "test unitarios", "tests unitarios", "unit testing", "unit tests",
                 "pruebas unitarias y de integración", "pruebas unitarias e integración");
-        agregar("pruebas de integración", "pruebas de integración", "integration tests",
+        agregar("pruebas de integración", "integration tests",
                 "pruebas unitarias y de integración", "pruebas unitarias e integración");
-        agregar("code review", "code review", "revisión de código");
-        agregar("scrum", "scrum");
-        agregar("kanban", "kanban");
-        agregar("uml", "uml");
+        agregar("pruebas funcionales", "pruebas funcionales y de regresión");
+        agregar("pruebas de regresión", "pruebas funcionales y de regresión");
+        agregar("pruebas automatizadas", "automatización de pruebas", "test automation");
+        agregar("selenium");
+        agregar("cypress");
+        agregar("playwright");
+        agregar("appium");
+        agregar("cucumber");
+        agregar("postman");
+        agregar("soapui");
+        agregar("jmeter");
+        agregar("junit");
+        agregar("jest");
+        agregar("pytest");
+        agregar("testrail");
+        agregar("sonarqube");
+        agregar("code review", "code reviews", "revisión de código", "revisiones de código");
+
+        // Diseño y forma de trabajo
+        agregarRegex("solid", "(?-i:SOLID)");
+        agregar("clean code", "código limpio");
+        agregar("patrones de diseño", "design patterns");
+        agregar("arquitectura hexagonal");
+        agregar("tdd");
+        agregar("uml");
+        agregar("scrum");
+        agregar("kanban");
+        agregar("jira");
+        agregar("confluence");
+
+        // Sistemas de empresa y automatización
+        agregarRegex("sap", "(?-i:SAP)");
+        agregar("odoo");
+        agregar("salesforce");
+        agregar("servicenow");
+        agregar("rpa");
+        agregar("uipath");
+        agregar("blue prism");
+        agregar("power automate");
+        agregar("power platform");
+        agregar("n8n");
     }
 
     private static void agregar(String nombre, String... alias) {
-        agregarRegex(nombre, String.join("|", List.of(alias).stream().map(Pattern::quote).toList()));
+        agregarRegex(nombre, Stream.concat(Stream.of(nombre), Stream.of(alias))
+                .map(Pattern::quote).collect(Collectors.joining("|")));
     }
 
     private static void agregarRegex(String nombre, String opciones) {

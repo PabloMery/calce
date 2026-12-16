@@ -1,6 +1,7 @@
 package cl.calce.servicio;
 
 import cl.calce.api.Dtos.*;
+import cl.calce.comparacion.Cargo;
 import cl.calce.comparacion.Comparador;
 import cl.calce.comparacion.ExtractorRequisitos;
 import cl.calce.modelo.*;
@@ -50,6 +51,7 @@ public class CalceService {
             // en el perfil, el CV que todavía lo menciona parecería vigente
             for (Cv cv : cvs.findByPerfilIdOrderById(perfil.getId())) {
                 Set<String> cubre = mencionadas(cv.getContenido(), habilidades);
+                cubre.retainAll(habilidades); // ampliar el catálogo no desactualiza un CV; al editarlo, se avisa
                 cubre.addAll(cv.getCubre());
                 cv.editar(cv.getContenido(), cubre);
             }
@@ -63,11 +65,12 @@ public class CalceService {
     }
 
     @Transactional(readOnly = true)
-    public Comparacion comparar(String texto) {
+    public Comparacion comparar(String titulo, String texto) {
         Perfil perfil = perfilActual();
         Set<String> requisitos = extractor.extraer(texto, perfil.getHabilidades());
+        Cargo cargo = Cargo.de(titulo, texto);
         var guardados = vigentes(perfil).stream()
-                .map(cv -> new Comparador.CvGuardado(cv.getId(), cv.getCubre()))
+                .map(cv -> new Comparador.CvGuardado(cv.getId(), cv.getCubre(), cargo.afinidad(cv.getBase())))
                 .toList();
         var r = comparador.comparar(requisitos, perfil.getHabilidades(), guardados);
         return new Comparacion(requisitos, r.cumples(), r.teFalta(), r.sugerencia().orElse(null));

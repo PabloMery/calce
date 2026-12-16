@@ -271,17 +271,29 @@ class ApiTest {
     @Test
     void cuentaLasHabilidadesQueNoEstanEnElCatalogo() throws Exception {
         perfil("Java");
-        Number id = idDe(json("/api/cvs", cv("Java y Figma")));
-        perfil("Java", "Figma"); // el CV ya la mencionaba
+        Number id = idDe(json("/api/cvs", cv("Java y Miro")));
+        perfil("Java", "Miro"); // el CV ya la mencionaba
 
-        json("/api/comparaciones", "{\"texto\": \"Diseño en Figma\"}")
-                .andExpect(jsonPath("$.cumples[0]").value("figma"))
+        json("/api/comparaciones", "{\"texto\": \"Diseño en Miro\"}")
+                .andExpect(jsonPath("$.cumples[0]").value("miro"))
                 .andExpect(jsonPath("$.sugerencia.cvId").value(id));
 
         perfil("Java"); // al quitarla, el CV deja de estar vigente y no se puede guardar igual
         mvc.perform(get("/api/cvs")).andExpect(jsonPath("$[0].desactualizado").value(true));
-        editarCv(id, "Java y Figma").andExpect(status().isConflict());
+        editarCv(id, "Java y Miro").andExpect(status().isConflict());
         editarCv(id, "Java").andExpect(jsonPath("$.desactualizado").value(false));
+    }
+
+    @Test
+    void enEmpateSugiereElTipoDelCargo() throws Exception {
+        perfil();
+        Number qa = idDe(json("/api/cvs", cv("Java")));
+        Number general = idDe(json("/api/cvs", cv("Java y SQL").replace("QA", "GENERAL")));
+
+        json("/api/comparaciones", "{\"titulo\": \"Analista de Datos\", \"texto\": \"Java\"}")
+                .andExpect(jsonPath("$.sugerencia.cvId").value(general));
+        json("/api/comparaciones", "{\"titulo\": \"Analista QA\", \"texto\": \"Java\"}")
+                .andExpect(jsonPath("$.sugerencia.cvId").value(qa));
     }
 
     @Test
