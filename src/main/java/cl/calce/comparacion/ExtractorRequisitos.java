@@ -14,18 +14,27 @@ public class ExtractorRequisitos {
     private static final Map<String, Pattern> CATALOGO = new LinkedHashMap<>();
 
     static {
-        agregar("java", "java");
-        agregar("spring boot", "spring boot", "springboot");
+        agregar("java", "java", "java8", "java11", "java17", "java21");
+        agregar("spring boot", "spring boot", "springboot", "spring-boot");
         agregar("c#", "c#");
         agregar(".net", ".net", "asp.net", "dotnet");
         agregar("python", "python");
         agregar("javascript", "javascript");
         agregar("typescript", "typescript");
-        agregar("react", "react", "react.js", "react native");
-        agregar("node.js", "node.js", "nodejs");
+        agregar("html", "html", "html5");
+        agregar("css", "css", "css3");
+        // Saber React no es saber React Native: son requisitos distintos
+        agregarRegex("react", "react(?:\\.js|js| js)?(?! native)");
+        agregar("react native", "react native");
+        agregar("angular", "angular", "angularjs");
+        agregar("vue", "vue", "vue.js", "vuejs");
+        agregar("php", "php");
+        agregar("kotlin", "kotlin");
+        agregar("node.js", "node.js", "nodejs", "node js", "node");
         agregar("express.js", "express.js", "expressjs"); // "express" solo es una palabra común
         agregar("microservicios", "microservicios", "microservicio", "microservices");
-        agregar("api rest", "api rest", "apis rest", "rest api", "rest apis", "restful");
+        agregar("api rest", "api rest", "apis rest", "rest api", "rest apis", "restful",
+                "servicio rest", "servicios rest");
         agregar("sql", "sql");
         agregar("postgresql", "postgresql", "postgres");
         agregar("mysql", "mysql");
@@ -35,6 +44,14 @@ public class ExtractorRequisitos {
         agregar("aws", "aws", "amazon web services");
         agregar("git", "git");
         agregar("docker", "docker");
+        agregar("kubernetes", "kubernetes", "k8s");
+        agregar("azure", "azure");
+        agregar("google cloud", "google cloud", "gcp");
+        agregar("linux", "linux");
+        agregar("selenium", "selenium");
+        agregar("cypress", "cypress");
+        agregar("postman", "postman");
+        agregar("jira", "jira");
         agregar("ci/cd", "ci/cd", "integración continua");
         agregar("pruebas unitarias", "pruebas unitarias", "unit testing", "unit tests",
                 "pruebas unitarias y de integración");
@@ -45,7 +62,10 @@ public class ExtractorRequisitos {
     }
 
     private static void agregar(String nombre, String... alias) {
-        String opciones = String.join("|", List.of(alias).stream().map(Pattern::quote).toList());
+        agregarRegex(nombre, String.join("|", List.of(alias).stream().map(Pattern::quote).toList()));
+    }
+
+    private static void agregarRegex(String nombre, String opciones) {
         // Sin letras ni números pegados: "java" no debe aparecer dentro de "javascript"
         CATALOGO.put(nombre, Pattern.compile(
                 "(?<![\\p{L}\\p{N}])(?:" + opciones + ")(?![\\p{L}\\p{N}#+])",

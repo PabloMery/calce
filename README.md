@@ -24,6 +24,7 @@ JDK 21, Maven 3.9 y Docker.
 | PATCH `/api/postulaciones/{id}/estado` | ENTREVISTA, RECHAZADA o ACEPTADA |
 
 ## Límites actuales
+- El backend rechaza las peticiones hechas por sitios web, pero no tiene usuarios ni contraseñas: cualquier programa de tu equipo puede usarlo.
 - El extractor solo reconoce las tecnologías de su catálogo.
 - Un CV se rechaza si su texto menciona una tecnología del catálogo que no está en el perfil; lo que el catálogo no conoce no se detecta.
 - No distingue un requisito obligatorio de uno deseable, ni frases como "no se requiere Java".

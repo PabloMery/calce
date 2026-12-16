@@ -14,6 +14,7 @@ export function Calce({ resultado }: { resultado: Comparacion }) {
       </div>
       <Lista titulo="Cumples" items={cumples} clase="si" />
       <Lista titulo="Te falta" items={teFalta} clase="no" />
+      <p className="detalle">Calce solo reconoce las tecnologías de su catálogo. Revisa también el texto de la oferta.</p>
     </div>
   )
 }
