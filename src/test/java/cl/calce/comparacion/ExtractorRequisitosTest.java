@@ -63,6 +63,20 @@ class ExtractorRequisitosTest {
                 extractor.extraer("Angular, Kubernetes, Azure, Linux, Selenium, Postman y Jira"));
     }
 
+    /** Frases tomadas de ofertas reales en las que faltaban requisitos. */
+    @Test
+    void reconoceLoQuePidenOfertasReales() {
+        assertEquals(Set.of("python", "django", "api rest", "soap", "linux", "power bi", "odoo", "scrum", "kanban", "uml"),
+                extractor.extraer("Python (idealmente Django), servicios web (API REST y SOAP) y Linux. "
+                        + "Power BI, ERPs como Odoo, metodologías ágiles (Scrum, Kanban) y UML"));
+        assertEquals(Set.of("aws", "mage", "airflow"), extractor.extraer("Conocimientos en AWS, Mage y Airflow."));
+        assertEquals(Set.of("blazor", "entity framework", "swagger", "sql", "pl/sql",
+                        "pruebas unitarias", "pruebas de integración"),
+                extractor.extraer("Blazor Server, Entity Framework Core, OpenAPI/Swagger, PL/SQL "
+                        + "y pruebas unitarias e integración"));
+        assertEquals(Set.of(), extractor.extraer("Cuida la imagen de la empresa"));
+    }
+
     @Test
     void textoSinTecnologiasNoEncuentraNada() {
         assertEquals(Set.of(), extractor.extraer("Se busca persona proactiva."));
