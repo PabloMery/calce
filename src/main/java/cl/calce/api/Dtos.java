@@ -34,7 +34,7 @@ public final class Dtos {
 
     public record CvCambios(@Size(max = 80) String nombre, @NotNull ContenidoCv contenido) { }
 
-    public record VistaPrevia(String html, Set<String> menciona) { }
+    public record VistaPrevia(String html, Set<String> menciona, Set<String> fueraDelPerfil) { }
 
     public record CvSalida(Long id, BaseCv base, boolean adaptado, String nombre, Set<String> cubre,
                            boolean desactualizado) { }

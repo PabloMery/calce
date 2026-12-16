@@ -18,7 +18,7 @@ const titulos = () => screen.getAllByLabelText<HTMLInputElement>('Título de la 
 
 beforeEach(() => {
   vi.spyOn(api, 'verCv').mockResolvedValue(detalle(contenido))
-  vi.spyOn(api, 'vistaPrevia').mockResolvedValue({ html: '', menciona: ['java'] })
+  vi.spyOn(api, 'vistaPrevia').mockResolvedValue({ html: '', menciona: ['java'], fueraDelPerfil: [] })
   vi.spyOn(api, 'verPerfil').mockResolvedValue({ nombre: 'Ana', habilidades: [] })
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); history.replaceState(null, '', '/') })
@@ -73,13 +73,25 @@ it('deshace lo que se quitó, también dentro de una sección', async () => {
 })
 
 it('si el backend lo rechaza, dice por qué y conserva lo escrito', async () => {
-  vi.spyOn(api, 'editarCv').mockRejectedValue(new ErrorApi(409, 'no están en tu perfil: docker'))
+  vi.spyOn(api, 'editarCv').mockRejectedValue(new ErrorApi(400, 'El CV necesita un nombre'))
   render(<Editor id={7} />)
   fireEvent.change(await screen.findByLabelText('Título profesional'), { target: { value: 'Docker' } })
   fireEvent.click(boton('Guardar CV'))
 
-  expect((await screen.findByRole('alert')).textContent).toContain('docker')
+  expect((await screen.findByRole('alert')).textContent).toContain('necesita un nombre')
   expect(screen.getByLabelText<HTMLInputElement>('Título profesional').value).toBe('Docker')
+})
+
+it('avisa lo que no está en el perfil, pero deja guardar', async () => {
+  vi.spyOn(api, 'vistaPrevia').mockResolvedValue({ html: '', menciona: ['docker', 'java'], fueraDelPerfil: ['docker'] })
+  const editar = vi.spyOn(api, 'editarCv').mockResolvedValue(detalle(contenido))
+  render(<Editor id={7} />)
+
+  await screen.findByText(/no está en tu perfil: docker\./)
+  fireEvent.change(screen.getByLabelText('Título profesional'), { target: { value: 'Docker' } })
+  fireEvent.click(boton('Guardar CV'))
+  await screen.findByText('CV guardado.')
+  expect(editar).toHaveBeenCalled()
 })
 
 it('avisa antes de salir solo si hay cambios', async () => {

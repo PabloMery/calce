@@ -25,7 +25,7 @@ La extensión (React y TypeScript) habla con un backend local (Java 21 y Spring 
 
 ## Decisiones de diseño
 
-- **Un CV nunca declara algo que no está en tu perfil.** El backend revisa el texto completo del CV, no una lista aparte, y rechaza lo que no calza.
+- **Calce nunca agrega habilidades por ti.** Si tu CV menciona algo que no está en tu perfil, te avisa y puedes guardarlo, pero eso no cuenta al sugerir un CV.
 - **Sin IA para comparar.** Un catálogo con expresiones regulares es gratis, inmediato y explicable: siempre se sabe por qué se detectó un requisito.
 - **La sugerencia explica su motivo.** Gana el CV que menciona más de lo que cumples; en empate, el que corresponde al tipo de cargo (pruebas, desarrollo u otro), luego el más enfocado y el más nuevo.
 - **Adaptar crea una copia.** El CV base no cambia ni queda desactualizado. La copia toma el nombre del cargo, que se puede cambiar, y lo usa en el PDF.
@@ -77,7 +77,7 @@ Restaurar **reemplaza** los datos actuales por los del respaldo:
 ## Límites actuales
 - El backend rechaza las peticiones hechas por sitios web, pero no tiene usuarios ni contraseñas: cualquier programa de tu equipo puede usarlo.
 - El extractor solo reconoce las tecnologías de su catálogo y las habilidades de tu perfil, escritas igual.
-- Un CV se rechaza si menciona una tecnología del catálogo que no está en el perfil. Lo que el catálogo no conoce no se detecta, y tampoco la experiencia o los logros inventados.
+- El aviso de habilidades fuera del perfil solo reconoce las del catálogo. Lo que el catálogo no conoce no se detecta, y tampoco la experiencia o los logros inventados.
 - El catálogo se eligió contando lo que piden 600 ofertas de TI publicadas en Get on Board, más de la mitad en Chile (diciembre de 2026). Con él, las ofertas sin ningún requisito reconocido bajaron de 70 a 29. Quedan fuera palabras ambiguas, como Go, C, R o Cursor; si las agregas a tu perfil, se buscan igual.
 - No distingue alternativas: en "React, Vue o similar" cuenta ambos.
 - No distingue un requisito obligatorio de uno deseable, ni frases como "no se requiere Java".

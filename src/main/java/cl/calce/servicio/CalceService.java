@@ -51,7 +51,7 @@ public class CalceService {
             // en el perfil, el CV que todavía lo menciona parecería vigente
             for (Cv cv : cvs.findByPerfilIdOrderById(perfil.getId())) {
                 Set<String> cubre = mencionadas(cv.getContenido(), habilidades);
-                cubre.retainAll(habilidades); // ampliar el catálogo no desactualiza un CV; al editarlo, se avisa
+                cubre.retainAll(habilidades); // lo que no está en el perfil se avisa al editar
                 cubre.addAll(cv.getCubre());
                 cv.editar(cv.getContenido(), cubre);
             }
@@ -78,7 +78,7 @@ public class CalceService {
 
     public CvDetalle guardarCv(CvEntrada entrada) {
         Perfil perfil = perfilActual();
-        Set<String> cubre = revisar(entrada.contenido(), perfil, Set.of());
+        Set<String> cubre = cubre(entrada.contenido(), perfil);
         // Volver a cargar el mismo CV no crea una copia, pero sí pone al día lo que cubre
         Cv ultimo = entrada.adaptado() ? null : ultimosPorBase(perfil).get(entrada.base());
         if (ultimo != null && ultimo.getContenido().equals(entrada.contenido())) {
@@ -99,7 +99,7 @@ public class CalceService {
     public CvDetalle editarCv(Long id, String nombre, ContenidoCv contenido) {
         Perfil perfil = perfilActual();
         Cv cv = buscarCv(id);
-        cv.editar(contenido, revisar(contenido, perfil, cv.getCubre()));
+        cv.editar(contenido, cubre(contenido, perfil));
         cv.renombrar(limpiar(nombre));
         return detalle(cv, perfil);
     }
@@ -107,28 +107,22 @@ public class CalceService {
     /** Cómo se vería un CV y qué habilidades menciona, sin guardarlo. */
     @Transactional(readOnly = true)
     public VistaPrevia vistaPrevia(ContenidoCv contenido) {
-        return new VistaPrevia(PlantillaCv.html(contenido), mencionadas(contenido, misHabilidades()));
+        Set<String> propias = misHabilidades();
+        Set<String> menciona = mencionadas(contenido, propias);
+        Set<String> fueraDelPerfil = new TreeSet<>(menciona);
+        fueraDelPerfil.removeAll(propias);
+        return new VistaPrevia(PlantillaCv.html(contenido), menciona, fueraDelPerfil);
     }
 
     private Set<String> mencionadas(ContenidoCv contenido, Set<String> propias) {
         return extractor.extraer(PlantillaCv.textoPlano(contenido), propias);
     }
 
-    /**
-     * Lo que el texto menciona: es lo que termina en el PDF, y todo debe estar en el perfil.
-     * "declaradas" es lo que el CV ya decía: permite notar algo fuera del catálogo que quitaste del perfil.
-     */
-    private Set<String> revisar(ContenidoCv contenido, Perfil perfil, Set<String> declaradas) {
+    /** Lo que el CV menciona y está en el perfil. Lo demás se avisa en la vista previa, pero no cuenta. */
+    private Set<String> cubre(ContenidoCv contenido, Perfil perfil) {
         PlantillaCv.html(contenido); // falla ahora, no al descargar
-        Set<String> propias = new TreeSet<>(perfil.getHabilidades());
-        propias.addAll(declaradas);
-        Set<String> cubre = mencionadas(contenido, propias);
-        Set<String> fueraDelPerfil = new TreeSet<>(cubre);
-        fueraDelPerfil.removeAll(perfil.getHabilidades());
-        if (!fueraDelPerfil.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "El CV menciona habilidades que no están en tu perfil: " + String.join(", ", fueraDelPerfil));
-        }
+        Set<String> cubre = mencionadas(contenido, perfil.getHabilidades());
+        cubre.retainAll(perfil.getHabilidades());
         return cubre;
     }
 

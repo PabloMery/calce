@@ -11,6 +11,9 @@ jobs:
           java-version: 21
           cache: maven
       - run: mvn -B verify
+        env:
+          # Docker Hub limita las descargas desde GitHub (error 429): se usa su copia en Google
+          TESTCONTAINERS_HUB_IMAGE_NAME_PREFIX: mirror.gcr.io/
 
   extension:
     runs-on: ubuntu-latest

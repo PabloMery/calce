@@ -20,7 +20,7 @@ export function Requisitos({ oferta, menciona }: { oferta: Oferta; menciona: str
       <h2 id="requisitos-titulo">Lo que pide la oferta{oferta.titulo && `: ${oferta.titulo}`}</h2>
       {error && <p className="error" role="alert">{error}</p>}
       {resultado && <Calce resultado={resultado} menciona={menciona} />}
-      <p className="detalle">Menciona solo lo que puedas defender. Lo que no está en tu perfil no se puede guardar.</p>
+      <p className="detalle">Menciona solo lo que puedas defender en una entrevista.</p>
       <details className="neutro">
         <summary>Ver el texto de la oferta</summary>
         <p className="texto-oferta">{oferta.texto}</p>
