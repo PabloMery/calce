@@ -30,6 +30,13 @@ describe('api', () => {
     await expect(api.comparar('Java')).rejects.toMatchObject({ status: 0 })
   })
 
+  it('muestra el motivo que da el backend', async () => {
+    const cuerpo = JSON.stringify({ detail: 'La postulación ya fue enviada' })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(cuerpo, { status: 409 })))
+
+    await expect(api.enviar(1, 2)).rejects.toThrow('La postulación ya fue enviada')
+  })
+
   it('conserva el código de error del backend', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 409 })))
 

@@ -16,6 +16,7 @@ JDK 21, Maven 3.9 y Docker.
 | PUT / GET `/api/perfil` | Guarda o muestra tu perfil |
 | POST `/api/comparaciones` | Compara una oferta sin guardarla |
 | POST / GET `/api/cvs` | Registra o lista tus CV |
+| DELETE `/api/cvs/desactualizados` | Borra los CV desactualizados que ninguna postulación usa |
 | POST / GET `/api/postulaciones` | Guarda o lista postulaciones |
 | POST `/api/postulaciones/{id}/envio` | Registra el envío con su CV y PDF |
 | GET `/api/cvs/{id}/pdf` | Descarga un CV en PDF |
@@ -23,6 +24,7 @@ JDK 21, Maven 3.9 y Docker.
 | PATCH `/api/postulaciones/{id}/estado` | ENTREVISTA, RECHAZADA o ACEPTADA |
 
 ## Límites actuales
+- El backend rechaza las peticiones hechas por sitios web, pero no tiene usuarios ni contraseñas: cualquier programa de tu equipo puede usarlo.
 - El extractor solo reconoce las tecnologías de su catálogo.
 - Un CV se rechaza si su texto menciona una tecnología del catálogo que no está en el perfil; lo que el catálogo no conoce no se detecta.
 - No distingue un requisito obligatorio de uno deseable, ni frases como "no se requiere Java".

@@ -1,8 +1,14 @@
-import { etiquetaBase, urlPdfCv, type Cv } from './api'
+import { useState } from 'react'
+import { api, etiquetaBase, mensajeDe, urlPdfCv, type Cv, type Postulacion } from './api'
 
-export function MisCv({ cvs, sugerido }: { cvs: Cv[]; sugerido: number | null }) {
+export function MisCv({ cvs, postulaciones, sugerido, alBorrar }: {
+  cvs: Cv[]; postulaciones: Postulacion[]; sugerido: number | null; alBorrar: () => void
+}) {
   const vigentes = cvs.filter((cv) => !cv.desactualizado)
   const anteriores = cvs.filter((cv) => cv.desactualizado)
+  // el backend aplica la misma regla: un CV enviado es parte del historial
+  const enUso = new Set(postulaciones.map((p) => p.cvId))
+  const borrables = anteriores.filter((cv) => !enUso.has(cv.id)).length
   if (cvs.length === 0) return <p className="vacio">Todavía no tienes CV guardados.</p>
 
   return (
@@ -15,9 +21,53 @@ export function MisCv({ cvs, sugerido }: { cvs: Cv[]; sugerido: number | null })
         <details>
           <summary>⚠ Desactualizados ({anteriores.length})</summary>
           <Lista cvs={anteriores} sugerido={sugerido} />
+          {borrables < anteriores.length && (
+            <p className="detalle">Los que usaste en una postulación se conservan.</p>
+          )}
+          {borrables > 0 && <Borrar cantidad={borrables} alBorrar={alBorrar} />}
         </details>
       )}
     </>
+  )
+}
+
+function Borrar({ cantidad, alBorrar }: { cantidad: number; alBorrar: () => void }) {
+  const [confirmando, setConfirmando] = useState(false)
+  const [borrando, setBorrando] = useState(false)
+  const [error, setError] = useState('')
+
+  async function borrar() {
+    setBorrando(true)
+    setError('')
+    try {
+      await api.borrarCvDesactualizados()
+      setConfirmando(false)
+      alBorrar()
+    } catch (e) {
+      setError(mensajeDe(e))
+    } finally {
+      setBorrando(false)
+    }
+  }
+
+  if (!confirmando) {
+    return (
+      <button className="peligro" onClick={() => setConfirmando(true)}>
+        Borrar {cantidad} sin usar
+      </button>
+    )
+  }
+  return (
+    <div className="confirmar">
+      <p>¿Borrar {cantidad} CV de la base de datos? No se puede deshacer.</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="fila">
+        <button className="peligro" disabled={borrando} onClick={borrar}>Sí, borrar</button>
+        <button className="secundario" disabled={borrando} autoFocus onClick={() => setConfirmando(false)}>
+          Cancelar
+        </button>
+      </div>
+    </div>
   )
 }
 

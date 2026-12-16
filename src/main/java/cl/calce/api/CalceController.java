@@ -51,6 +51,12 @@ public class CalceController {
         return servicio.listarCvs();
     }
 
+    /** Solo los que ninguna postulación usa. */
+    @DeleteMapping("/cvs/desactualizados")
+    public CvBorrados borrarCvDesactualizados() {
+        return servicio.borrarCvDesactualizados();
+    }
+
     @PostMapping("/postulaciones")
     @ResponseStatus(HttpStatus.CREATED)
     public PostulacionSalida guardarPostulacion(@Valid @RequestBody OfertaEntrada oferta) {

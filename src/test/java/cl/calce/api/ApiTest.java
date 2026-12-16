@@ -1,5 +1,6 @@
 package cl.calce.api;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -31,11 +32,12 @@ class ApiTest {
     static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16-alpine");
 
     @Autowired WebApplicationContext contexto;
+    @Autowired SoloLocal soloLocal;
     MockMvc mvc;
 
     @BeforeEach
     void preparar() {
-        mvc = MockMvcBuilders.webAppContextSetup(contexto).build();
+        mvc = MockMvcBuilders.webAppContextSetup(contexto).addFilters(soloLocal).build();
     }
 
     @Test
@@ -46,6 +48,16 @@ class ApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cumples.length()").value(2))
                 .andExpect(jsonPath("$.teFalta[0]").value("docker"));
+    }
+
+    @Test
+    void rechazaPeticionesDeSitiosWeb() throws Exception {
+        perfil();
+
+        mvc.perform(get("/api/perfil").header("Origin", "https://sitio.ejemplo")).andExpect(status().isForbidden());
+        mvc.perform(get("http://sitio.ejemplo:8080/api/perfil")).andExpect(status().isForbidden());
+        mvc.perform(get("http://127.0.0.1:8080/api/perfil").header("Origin", "moz-extension://abc"))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -66,7 +78,9 @@ class ApiTest {
         perfil();
         String contenido = "\"contenido\": {\"nombre\": \"Prueba\", \"titulo\": \"Java y Docker\"}";
 
-        json("/api/cvs", "{\"base\": \"QA\", " + contenido + "}").andExpect(status().isConflict());
+        json("/api/cvs", "{\"base\": \"QA\", " + contenido + "}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("docker")));
         // declarar solo lo que sí tienes no sirve para esconder el resto
         json("/api/cvs", "{\"base\": \"QA\", " + contenido + ", \"cubre\": [\"java\"]}")
                 .andExpect(status().isConflict());
@@ -135,9 +149,37 @@ class ApiTest {
                 .andExpect(content().string(startsWith("%PDF")));
     }
 
+    @Test
+    void borraSoloLosCvDesactualizadosQueNadieUsa() throws Exception {
+        String cv = "{\"base\": \"QA\", \"contenido\": {\"nombre\": \"Prueba\"}}";
+        perfil();
+        Number enviado = idDe(json("/api/cvs", cv));
+        idDe(json("/api/cvs", cv)); // quedará desactualizado y sin uso
+        Number postulacion = idDe(json("/api/postulaciones", "{\"titulo\": \"Dev\", \"texto\": \"Java\"}"));
+        mvc.perform(multipart("/api/postulaciones/{id}/envio", postulacion).param("cvId", enviado.toString()))
+                .andExpect(status().isOk());
+        perfil("Java", "SQL", "Git");
+        Number vigente = idDe(json("/api/cvs", cv));
+
+        mvc.perform(delete("/api/cvs/desactualizados"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.borrados").value(1));
+
+        mvc.perform(get("/api/cvs"))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(enviado))
+                .andExpect(jsonPath("$[1].id").value(vigente));
+        mvc.perform(get("/api/postulaciones/{id}/pdf", postulacion)).andExpect(status().isOk());
+    }
+
     private void perfil() throws Exception {
+        perfil("Java", "SQL");
+    }
+
+    private void perfil(String... habilidades) throws Exception {
         mvc.perform(put("/api/perfil").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\": \"Prueba\", \"habilidades\": [\"Java\", \"SQL\"]}"))
+                        .content("{\"nombre\": \"Prueba\", \"habilidades\": [\""
+                                + String.join("\", \"", habilidades) + "\"]}"))
                 .andExpect(status().isOk());
     }
 

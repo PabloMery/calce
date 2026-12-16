@@ -29,6 +29,8 @@ public final class Dtos {
 
     public record CvSalida(Long id, BaseCv base, Set<String> cubre, boolean desactualizado) { }
 
+    public record CvBorrados(int borrados) { }
+
     public record OfertaEntrada(@NotBlank @Size(max = 200) String titulo,
                                 @Size(max = 200) String empresa,
                                 String url,

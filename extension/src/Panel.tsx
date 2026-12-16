@@ -65,7 +65,7 @@ export function Panel() {
       ? <VistaOferta key={oferta.url + oferta.texto} oferta={oferta} version={version} cvs={cvs}
           alComparar={setSugerido} alGuardar={recargar} />
       : <PegarOferta />,
-    cv: <MisCv cvs={cvs} sugerido={sugerido} />,
+    cv: <MisCv cvs={cvs} postulaciones={postulaciones} sugerido={sugerido} alBorrar={recargar} />,
     postulaciones: <MisPostulaciones postulaciones={postulaciones} cvs={cvs} sugerido={sugerido}
       alCambiar={recargar} />,
     perfil: <MiPerfil version={version} alGuardar={recargar} />,

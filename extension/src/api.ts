@@ -69,8 +69,9 @@ async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Promise
     throw new ErrorApi(0, MENSAJES[0])
   }
   if (!respuesta.ok) {
+    const { detail } = await respuesta.json().catch(() => ({})) as { detail?: string }
     throw new ErrorApi(respuesta.status,
-      MENSAJES[respuesta.status] ?? `El backend respondió con error ${respuesta.status}.`)
+      MENSAJES[respuesta.status] ?? detail ?? `El backend respondió con error ${respuesta.status}.`)
   }
   return respuesta.json() as Promise<T>
 }
@@ -83,6 +84,7 @@ export const api = {
   guardarPostulacion: (datos: Oferta & { empresa: string }) =>
     pedir<{ id: number }>('/postulaciones', 'POST', datos),
   listarCvs: () => pedir<Cv[]>('/cvs'),
+  borrarCvDesactualizados: () => pedir<{ borrados: number }>('/cvs/desactualizados', 'DELETE'),
   listarPostulaciones: () => pedir<Postulacion[]>('/postulaciones'),
   enviar: (id: number, cvId: number) => {
     const datos = new FormData()

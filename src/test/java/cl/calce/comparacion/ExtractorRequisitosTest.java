@@ -44,6 +44,26 @@ class ExtractorRequisitosTest {
     }
 
     @Test
+    void distingueReactDeReactNative() {
+        assertEquals(Set.of("react native"), extractor.extraer("Experiencia en React Native"));
+        assertEquals(Set.of("react"), extractor.extraer("React JS"));
+        assertEquals(Set.of("react", "react native"), extractor.extraer("React y React Native"));
+        assertEquals(Set.of("react native"), extractor.normalizar(Set.of("React Native")));
+    }
+
+    @Test
+    void reconoceOtrasFormasDeEscribirlas() {
+        assertEquals(Set.of("node.js", "java", "spring boot", "api rest", "html", "css"),
+                extractor.extraer("Node, Java8, Spring-Boot, servicios REST, HTML5 y CSS3"));
+    }
+
+    @Test
+    void reconoceHerramientasFrecuentesEnOfertas() {
+        assertEquals(Set.of("angular", "kubernetes", "azure", "linux", "selenium", "postman", "jira"),
+                extractor.extraer("Angular, Kubernetes, Azure, Linux, Selenium, Postman y Jira"));
+    }
+
+    @Test
     void textoSinTecnologiasNoEncuentraNada() {
         assertEquals(Set.of(), extractor.extraer("Se busca persona proactiva."));
     }
