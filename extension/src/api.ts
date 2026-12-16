@@ -1,7 +1,7 @@
 const BASE = 'http://127.0.0.1:8080/api'
 
 export interface Oferta { texto: string; url: string; titulo: string }
-export interface Perfil { nombre: string; habilidades: string[]; version: number }
+export interface Perfil { nombre: string; habilidades: string[] }
 export interface Comparacion {
   requisitos: string[]
   cumples: string[]
@@ -12,9 +12,17 @@ export interface Comparacion {
 export type BaseCv = 'QA' | 'FULLSTACK' | 'GENERAL'
 
 const ETIQUETAS: Record<BaseCv, string> = { QA: 'QA', FULLSTACK: 'Full Stack', GENERAL: 'General' }
+export const BASES = Object.keys(ETIQUETAS) as BaseCv[]
 export const etiquetaBase = (base: BaseCv) => ETIQUETAS[base]
 
 export interface Cv { id: number; base: BaseCv; cubre: string[]; desactualizado: boolean }
+
+export interface Categoria { nombre: string; texto: string }
+export interface Entrada { titulo: string; detalle: string; logros: string[] }
+export interface Seccion { titulo: string; parrafos: string[]; categorias: Categoria[]; entradas: Entrada[] }
+export interface ContenidoCv { nombre: string; titulo: string; contacto: string[]; secciones: Seccion[] }
+export interface CvDetalle { id: number; base: BaseCv; contenido: ContenidoCv; desactualizado: boolean }
+
 export type Estado = 'GUARDADA' | 'ENVIADA' | 'ENTREVISTA' | 'RECHAZADA' | 'ACEPTADA'
 
 // Cada estado lleva ícono y texto, así el color no es la única señal
@@ -51,10 +59,7 @@ export const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'Algo
 /** La dirección viene de una página ajena: solo se enlaza si es web (nunca "javascript:"). */
 export const enlaceSeguro = (url: string | null) => (url && /^https?:\/\//i.test(url) ? url : null)
 
-const MENSAJES: Record<number, string> = {
-  0: 'No pude conectar con el backend. ¿Está corriendo mvn spring-boot:run?',
-  400: 'Faltan datos o alguno es demasiado largo.',
-}
+const SIN_CONEXION = 'No pude conectar con Calce. Enciéndelo con: docker compose up -d'
 
 async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Promise<T> {
   let respuesta: Response
@@ -66,12 +71,11 @@ async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Promise
       body: cuerpo instanceof FormData ? cuerpo : cuerpo ? JSON.stringify(cuerpo) : undefined,
     })
   } catch {
-    throw new ErrorApi(0, MENSAJES[0])
+    throw new ErrorApi(0, SIN_CONEXION)
   }
   if (!respuesta.ok) {
     const { detail } = await respuesta.json().catch(() => ({})) as { detail?: string }
-    throw new ErrorApi(respuesta.status,
-      MENSAJES[respuesta.status] ?? detail ?? `El backend respondió con error ${respuesta.status}.`)
+    throw new ErrorApi(respuesta.status, detail ?? `El backend respondió con error ${respuesta.status}.`)
   }
   return respuesta.json() as Promise<T>
 }
@@ -84,6 +88,10 @@ export const api = {
   guardarPostulacion: (datos: Oferta & { empresa: string }) =>
     pedir<{ id: number }>('/postulaciones', 'POST', datos),
   listarCvs: () => pedir<Cv[]>('/cvs'),
+  verCv: (id: number) => pedir<CvDetalle>(`/cvs/${id}`),
+  crearCv: (base: BaseCv, contenido: ContenidoCv) => pedir<CvDetalle>('/cvs', 'POST', { base, contenido }),
+  editarCv: (id: number, contenido: ContenidoCv) => pedir<CvDetalle>(`/cvs/${id}`, 'PUT', { contenido }),
+  vistaPrevia: (contenido: ContenidoCv) => pedir<{ html: string }>('/cvs/vista-previa', 'POST', { contenido }),
   borrarCvDesactualizados: () => pedir<{ borrados: number }>('/cvs/desactualizados', 'DELETE'),
   listarPostulaciones: () => pedir<Postulacion[]>('/postulaciones'),
   editarPostulacion: (id: number, cambios: { titulo: string; empresa: string; url: string }) =>
@@ -95,6 +103,19 @@ export const api = {
   },
   cambiarEstado: (id: number, estado: Estado) =>
     pedir<Postulacion>(`/postulaciones/${id}/estado`, 'PATCH', { estado }),
+}
+
+/** El editor vive en otra pestaña: avisa al panel para que vuelva a pedir los datos. */
+const CANAL = 'calce'
+export function avisarCambio() {
+  const canal = new BroadcastChannel(CANAL)
+  canal.postMessage('cambio')
+  canal.close()
+}
+export function alCambiarEnOtraPestana(accion: () => void) {
+  const canal = new BroadcastChannel(CANAL)
+  canal.onmessage = accion
+  return () => canal.close()
 }
 
 /** "Java,  SQL\nGit," → ["Java", "SQL", "Git"] */

@@ -7,7 +7,7 @@ export default defineConfig({
   test: { css: true },
   build: {
     rollupOptions: {
-      input: { panel: 'panel.html', background: 'src/background.ts' },
+      input: { panel: 'panel.html', editor: 'editor.html', background: 'src/background.ts' },
       // el manifest necesita un nombre fijo para el service worker
       output: { entryFileNames: '[name].js' },
     },

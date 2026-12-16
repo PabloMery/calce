@@ -1,21 +1,25 @@
 package cl.calce.servicio;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cl.calce.modelo.BaseCv;
+import cl.calce.modelo.ContenidoCv;
+import cl.calce.modelo.ContenidoCv.Entrada;
+import cl.calce.modelo.ContenidoCv.Seccion;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class PlantillaCvTest {
 
-    private final Map<String, Object> cv = Map.of(
-            "nombre", "ANA PÉREZ SOTO",
-            "secciones", List.of(Map.of(
-                    "titulo", "PROYECTOS",
-                    "entradas", List.of(Map.of("titulo", "App <demo>", "logros", List.of("Java & SQL"))))));
+    private final ContenidoCv cv = conSecciones("ANA PÉREZ SOTO",
+            new Seccion("PROYECTOS", null, null, List.of(new Entrada("App <demo>", null, List.of("Java & SQL", " ")))));
+
+    private static ContenidoCv conSecciones(String nombre, Seccion... secciones) {
+        return new ContenidoCv(nombre, null, null, List.of(secciones));
+    }
 
     @Test
     void escapaLosCaracteresQueRomperianElHtml() {
@@ -38,7 +42,7 @@ class PlantillaCvTest {
     @Test
     void conDosNombresUsaElPrimerApellido() {
         assertEquals("CV_Ana_Perez_QA.pdf",
-                PlantillaCv.nombreArchivo(Map.of("nombre", "ANA MARÍA PÉREZ SOTO"), BaseCv.QA));
+                PlantillaCv.nombreArchivo(conSecciones("ANA MARÍA PÉREZ SOTO"), BaseCv.QA));
     }
 
     @Test
@@ -48,9 +52,16 @@ class PlantillaCvTest {
     }
 
     @Test
-    void rechazaContenidoMalFormado() {
-        assertThrows(IllegalArgumentException.class, () -> PlantillaCv.html(Map.of()));
-        assertThrows(IllegalArgumentException.class,
-                () -> PlantillaCv.html(Map.of("nombre", "Ana", "secciones", "texto suelto")));
+    void omiteLasLineasYSeccionesVacias() {
+        String html = PlantillaCv.html(conSecciones("Ana", cv.secciones().getFirst(),
+                new Seccion("EDUCACIÓN", List.of(" "), null, null)));
+
+        assertEquals(2, html.split("<li>").length);
+        assertFalse(html.contains("EDUCACIÓN"));
+    }
+
+    @Test
+    void exigeUnNombre() {
+        assertThrows(IllegalArgumentException.class, () -> PlantillaCv.html(conSecciones(" ")));
     }
 }

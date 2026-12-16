@@ -32,7 +32,9 @@ Restaurar **reemplaza** los datos actuales por los del respaldo:
 |---|---|
 | PUT / GET `/api/perfil` | Guarda o muestra tu perfil |
 | POST `/api/comparaciones` | Compara una oferta sin guardarla |
-| POST / GET `/api/cvs` | Registra o lista tus CV |
+| POST / GET `/api/cvs` | Crea o lista tus CV |
+| GET / PUT `/api/cvs/{id}` | Muestra o edita un CV |
+| POST `/api/cvs/vista-previa` | Muestra cómo se vería un CV, sin guardarlo |
 | DELETE `/api/cvs/desactualizados` | Borra los CV desactualizados que ninguna postulación usa |
 | POST / GET `/api/postulaciones` | Guarda o lista postulaciones |
 | POST `/api/postulaciones/{id}/envio` | Registra el envío con su CV y PDF |
@@ -55,4 +57,4 @@ Chrome: en `chrome://extensions`, modo de desarrollador, carga `extension/dist`.
 Firefox: en `about:debugging`, carga `extension/dist-firefox/manifest.json` como complemento temporal.
 El backend debe estar corriendo en 127.0.0.1:8080.
 
-Para comparar, selecciona el texto de una oferta y elige **Comparar con Calce** en el menú del clic derecho, o pega el texto en la pestaña Oferta. El panel sigue el tema claro u oscuro del navegador. Requiere Chrome 116 o Firefox 128.
+Para comparar, selecciona el texto de una oferta y elige **Comparar con Calce** en el menú del clic derecho, o pega el texto en la pestaña Oferta. Para crear o editar un CV, usa **Nuevo CV** o **Editar** en la pestaña CV: el editor se abre en una página completa. El panel sigue el tema claro u oscuro del navegador. Requiere Chrome 116 o Firefox 128.

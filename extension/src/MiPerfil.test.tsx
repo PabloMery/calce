@@ -5,7 +5,7 @@ import { api } from './api'
 import { MiPerfil } from './MiPerfil'
 
 beforeEach(() => {
-  vi.spyOn(api, 'verPerfil').mockResolvedValue({ nombre: 'Ana', habilidades: ['sql', 'java'], version: 1 })
+  vi.spyOn(api, 'verPerfil').mockResolvedValue({ nombre: 'Ana', habilidades: ['sql', 'java'] })
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 

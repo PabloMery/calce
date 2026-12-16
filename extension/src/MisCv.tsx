@@ -9,14 +9,16 @@ export function MisCv({ cvs, postulaciones, sugerido, alBorrar }: {
   // el backend aplica la misma regla: un CV enviado es parte del historial
   const enUso = new Set(postulaciones.map((p) => p.cvId))
   const borrables = anteriores.filter((cv) => !enUso.has(cv.id)).length
-  if (cvs.length === 0) return <p className="vacio">Todavía no tienes CV guardados.</p>
+  const nuevo = <p className="fila"><a className="boton" href="editor.html" target="_blank" rel="noreferrer">Nuevo CV</a></p>
+  if (cvs.length === 0) return <><p className="vacio">Todavía no tienes CV guardados.</p>{nuevo}</>
 
   return (
     <>
       {vigentes.length === 0 && (
-        <p className="vacio">Tu perfil cambió y ningún CV está al día. Vuelve a cargarlos para reutilizarlos.</p>
+        <p className="vacio">Tu perfil cambió y ningún CV está al día. Edítalos para reutilizarlos.</p>
       )}
       <Lista cvs={vigentes} sugerido={sugerido} />
+      {nuevo}
       {anteriores.length > 0 && (
         <details>
           <summary>⚠ Desactualizados ({anteriores.length})</summary>
@@ -78,7 +80,11 @@ function Lista({ cvs, sugerido }: { cvs: Cv[]; sugerido: number | null }) {
         <li key={cv.id}>
           <div className="encabezado">
             <b>{etiquetaBase(cv.base)} <small>n.º {cv.id}</small></b>
-            <a href={urlPdfCv(cv.id)} target="_blank" rel="noreferrer">Ver PDF</a>
+            <span className="fila">
+              <a href={`editor.html?cv=${cv.id}`} target="_blank" rel="noreferrer"
+                aria-label={`Editar ${etiquetaBase(cv.base)} n.º ${cv.id}`}>Editar</a>
+              <a href={urlPdfCv(cv.id)} target="_blank" rel="noreferrer">Ver PDF</a>
+            </span>
           </div>
           {cv.id === sugerido && <p className="destacado">Sirve para esta oferta</p>}
           <p className="detalle">{[...cv.cubre].sort().join(', ')}</p>

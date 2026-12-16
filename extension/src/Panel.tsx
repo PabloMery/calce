@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
-import { api, ErrorApi, mensajeDe, type Cv, type Oferta, type Postulacion } from './api'
+import { alCambiarEnOtraPestana, api, ErrorApi, mensajeDe, type Cv, type Oferta, type Postulacion } from './api'
 import { MiPerfil } from './MiPerfil'
 import { MisCv } from './MisCv'
 import { MisPostulaciones } from './MisPostulaciones'
@@ -34,6 +34,8 @@ export function Panel() {
     chrome.storage.onChanged.addListener(alCambiar)
     return () => chrome.storage.onChanged.removeListener(alCambiar)
   }, [])
+
+  useEffect(() => alCambiarEnOtraPestana(recargar), [recargar])
 
   useEffect(() => {
     let vigente = true
