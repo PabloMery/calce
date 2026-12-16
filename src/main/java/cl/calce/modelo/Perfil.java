@@ -23,7 +23,6 @@ public class Perfil {
         this.habilidades = new HashSet<>(habilidades);
     }
 
-    /** Al cambiar las habilidades, los CV anteriores quedan desactualizados. */
     public void actualizarHabilidades(Set<String> nuevas) {
         if (!habilidades.equals(nuevas)) {
             habilidades = new HashSet<>(nuevas);

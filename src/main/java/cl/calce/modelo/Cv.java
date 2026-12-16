@@ -33,6 +33,8 @@ public class Cv {
         this.cubre = cubre;
     }
 
+    public void actualizarCubre(Set<String> nuevo) { this.cubre = nuevo; }
+
     public Long getId() { return id; }
     public BaseCv getBase() { return base; }
     public int getVersionPerfil() { return versionPerfil; }

@@ -70,8 +70,8 @@ export function MiPerfil({ version, alGuardar }: { version: number; alGuardar: (
           </li>
         ))}
       </ul>
-      <p className="detalle">Pon solo lo que puedas defender en una entrevista. Si cambias tus habilidades,
-        los CV guardados quedan desactualizados.</p>
+      <p className="detalle">Pon solo lo que puedas defender en una entrevista. Si quitas una habilidad,
+        los CV que la mencionan quedan desactualizados.</p>
       <button>Guardar perfil</button>
       <p role="status">{aviso}</p>
     </form>

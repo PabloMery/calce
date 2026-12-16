@@ -1,6 +1,7 @@
 package cl.calce.api;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -167,16 +168,38 @@ class ApiTest {
     }
 
     @Test
-    void borraSoloLosCvDesactualizadosQueNadieUsa() throws Exception {
-        String cv = "{\"base\": \"QA\", \"contenido\": {\"nombre\": \"Prueba\"}}";
+    void volverACargarElMismoCvNoLoDuplicaNiLoDesactualiza() throws Exception {
         perfil();
-        Number enviado = idDe(json("/api/cvs", cv));
-        idDe(json("/api/cvs", cv)); // quedará desactualizado y sin uso
+        Number id = idDe(json("/api/cvs", cv("Java")));
+        perfil("Java", "SQL", "Git"); // agregar una habilidad no vuelve falso el CV
+
+        json("/api/cvs", cv("Java")).andExpect(jsonPath("$.id").value(id));
+
+        mvc.perform(get("/api/cvs"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].desactualizado").value(false));
+    }
+
+    @Test
+    void quitarUnaHabilidadDesactualizaElCvQueLaDeclara() throws Exception {
+        perfil();
+        idDe(json("/api/cvs", cv("Java y SQL")));
+        perfil("Java");
+
+        mvc.perform(get("/api/cvs")).andExpect(jsonPath("$[0].desactualizado").value(true));
+        json("/api/comparaciones", "{\"texto\": \"Java\"}")
+                .andExpect(jsonPath("$.cvReutilizable").value(nullValue()));
+    }
+
+    @Test
+    void borraSoloLosCvDesactualizadosQueNadieUsa() throws Exception {
+        perfil();
+        Number enviado = idDe(json("/api/cvs", cv("Java")));
+        idDe(json("/api/cvs", cv("SQL"))); // lo reemplaza el siguiente y nadie lo usa
+        Number vigente = idDe(json("/api/cvs", cv("Java y SQL")));
         Number postulacion = idDe(json("/api/postulaciones", "{\"titulo\": \"Dev\", \"texto\": \"Java\"}"));
         mvc.perform(multipart("/api/postulaciones/{id}/envio", postulacion).param("cvId", enviado.toString()))
                 .andExpect(status().isOk());
-        perfil("Java", "SQL", "Git");
-        Number vigente = idDe(json("/api/cvs", cv));
 
         mvc.perform(delete("/api/cvs/desactualizados"))
                 .andExpect(status().isOk())
@@ -187,6 +210,10 @@ class ApiTest {
                 .andExpect(jsonPath("$[0].id").value(enviado))
                 .andExpect(jsonPath("$[1].id").value(vigente));
         mvc.perform(get("/api/postulaciones/{id}/pdf", postulacion)).andExpect(status().isOk());
+    }
+
+    private static String cv(String titulo) {
+        return "{\"base\": \"QA\", \"contenido\": {\"nombre\": \"Prueba\", \"titulo\": \"" + titulo + "\"}}";
     }
 
     private void perfil() throws Exception {
