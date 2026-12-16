@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api, enlaceSeguro, etiquetaBase, mensajeDe, urlPdfEnviado, type Cv, type Estado, type Postulacion } from './api'
+import { api, enlaceSeguro, etiquetaBase, etiquetaEstado, mensajeDe, urlPdfEnviado, type Cv, type Estado, type Postulacion } from './api'
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })
 
@@ -33,7 +33,7 @@ export function MisPostulaciones({ postulaciones, cvs, sugerido, alCambiar }: {
             <li key={p.id}>
               <b>{url ? <a href={url} target="_blank" rel="noreferrer">{p.titulo}</a> : p.titulo}</b>
               <p className="detalle">
-                {[p.empresa, p.enviadaEn && `enviada el ${fecha(p.enviadaEn)}`].filter(Boolean).join(' · ')}
+                {[p.estado === 'GUARDADA' && etiquetaEstado(p.estado), p.empresa, p.enviadaEn && `enviada el ${fecha(p.enviadaEn)}`].filter(Boolean).join(' · ')}
               </p>
               {p.estado === 'GUARDADA'
                 ? <Envio cvs={cvs} sugerido={sugerido} alEnviar={(cvId) => ejecutar(api.enviar(p.id, cvId))} />
@@ -71,10 +71,10 @@ function Avance({ p, alCambiar }: { p: Postulacion; alCambiar: (e: Estado) => vo
     <div className="fila">
       <select aria-label="Estado" className={`estado ${p.estado.toLowerCase()}`} value={p.estado}
         onChange={(e) => alCambiar(e.target.value as Estado)}>
-        <option value="ENVIADA" disabled={p.estado !== 'ENVIADA'}>Enviada</option>
-        <option value="ENTREVISTA">Entrevista</option>
-        <option value="RECHAZADA">Rechazada</option>
-        <option value="ACEPTADA">Aceptada</option>
+        <option value="ENVIADA" disabled={p.estado !== 'ENVIADA'}>{etiquetaEstado('ENVIADA')}</option>
+        <option value="ENTREVISTA">{etiquetaEstado('ENTREVISTA')}</option>
+        <option value="RECHAZADA">{etiquetaEstado('RECHAZADA')}</option>
+        <option value="ACEPTADA">{etiquetaEstado('ACEPTADA')}</option>
       </select>
       <a href={urlPdfEnviado(p.id)} target="_blank" rel="noreferrer">PDF enviado</a>
     </div>

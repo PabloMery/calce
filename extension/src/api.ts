@@ -16,6 +16,17 @@ export const etiquetaBase = (base: BaseCv) => ETIQUETAS[base]
 
 export interface Cv { id: number; base: BaseCv; cubre: string[]; desactualizado: boolean }
 export type Estado = 'GUARDADA' | 'ENVIADA' | 'ENTREVISTA' | 'RECHAZADA' | 'ACEPTADA'
+
+// Cada estado lleva ícono y texto, así el color no es la única señal
+const ESTADOS: Record<Estado, string> = {
+  GUARDADA: '● Guardada',
+  ENVIADA: '➤ Enviada',
+  ENTREVISTA: '◆ Entrevista',
+  RECHAZADA: '✕ Rechazada',
+  ACEPTADA: '✓ Aceptada',
+}
+export const etiquetaEstado = (estado: Estado) => ESTADOS[estado]
+
 export interface Postulacion {
   id: number
   titulo: string

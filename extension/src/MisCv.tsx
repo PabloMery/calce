@@ -13,7 +13,7 @@ export function MisCv({ cvs, sugerido }: { cvs: Cv[]; sugerido: number | null })
       <Lista cvs={vigentes} sugerido={sugerido} />
       {anteriores.length > 0 && (
         <details>
-          <summary>Desactualizados ({anteriores.length})</summary>
+          <summary>⚠ Desactualizados ({anteriores.length})</summary>
           <Lista cvs={anteriores} sugerido={sugerido} />
         </details>
       )}

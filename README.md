@@ -35,4 +35,4 @@ Chrome: en `chrome://extensions`, modo de desarrollador, carga `extension/dist`.
 Firefox: en `about:debugging`, carga `extension/dist-firefox/manifest.json` como complemento temporal.
 El backend debe estar corriendo en 127.0.0.1:8080.
 
-Para comparar, selecciona el texto de una oferta y elige **Comparar con Calce** en el menú del clic derecho, o pega el texto en la pestaña Oferta. El panel sigue el tema claro u oscuro del navegador. Requiere Chrome 123 o Firefox 128.
+Para comparar, selecciona el texto de una oferta y elige **Comparar con Calce** en el menú del clic derecho, o pega el texto en la pestaña Oferta. El panel sigue el tema claro u oscuro del navegador. Requiere Chrome 116 o Firefox 128.
