@@ -66,26 +66,43 @@ public class CalceService {
         return new Comparacion(requisitos, r.cumples(), r.teFalta(), r.cvReutilizable().orElse(null));
     }
 
-    public CvSalida guardarCv(CvEntrada entrada) {
+    public CvDetalle guardarCv(CvEntrada entrada) {
         Perfil perfil = perfilActual();
-        PlantillaCv.html(entrada.contenido()); // falla ahora, no al descargar
-        // El texto se revisa siempre: es lo que termina en el PDF, diga lo que diga "cubre"
-        Set<String> mencionadas = extractor.extraer(PlantillaCv.textoPlano(entrada.contenido()));
-        Set<String> cubre = entrada.cubre() == null ? mencionadas : extractor.normalizar(entrada.cubre());
-        Set<String> fueraDelPerfil = new TreeSet<>(mencionadas);
-        fueraDelPerfil.addAll(cubre);
+        Set<String> cubre = revisar(entrada.contenido(), perfil);
+        // Volver a cargar el mismo CV no crea una copia, pero sí pone al día lo que cubre
+        Cv ultimo = entrada.adaptado() ? null : ultimosPorBase(perfil).get(entrada.base());
+        if (ultimo != null && ultimo.getContenido().equals(entrada.contenido())) {
+            ultimo.editar(entrada.contenido(), cubre);
+            return detalle(ultimo, perfil);
+        }
+        return detalle(cvs.save(new Cv(perfil, entrada.base(), entrada.adaptado(), entrada.contenido(), cubre)),
+                perfil);
+    }
+
+    @Transactional(readOnly = true)
+    public CvDetalle verCv(Long id) {
+        return detalle(buscarCv(id), perfilActual());
+    }
+
+    /** Cambia el mismo CV: lo que ya se envió quedó guardado como PDF en su postulación. */
+    public CvDetalle editarCv(Long id, ContenidoCv contenido) {
+        Perfil perfil = perfilActual();
+        Cv cv = buscarCv(id);
+        cv.editar(contenido, revisar(contenido, perfil));
+        return detalle(cv, perfil);
+    }
+
+    /** Lo que el texto menciona: es lo que termina en el PDF, y todo debe estar en el perfil. */
+    private Set<String> revisar(ContenidoCv contenido, Perfil perfil) {
+        PlantillaCv.html(contenido); // falla ahora, no al descargar
+        Set<String> cubre = extractor.extraer(PlantillaCv.textoPlano(contenido));
+        Set<String> fueraDelPerfil = new TreeSet<>(cubre);
         fueraDelPerfil.removeAll(perfil.getHabilidades());
         if (!fueraDelPerfil.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "El CV menciona habilidades que no están en tu perfil: " + String.join(", ", fueraDelPerfil));
         }
-        // Volver a cargar el mismo CV no crea una copia, pero sí pone al día lo que cubre
-        Cv ultimo = ultimosPorBase(perfil).get(entrada.base());
-        if (ultimo != null && ultimo.getContenido().equals(entrada.contenido())) {
-            ultimo.actualizarCubre(cubre);
-            return salida(ultimo, true);
-        }
-        return salida(cvs.save(new Cv(perfil, entrada.base(), entrada.contenido(), cubre)), true);
+        return cubre;
     }
 
     @Transactional(readOnly = true)
@@ -129,7 +146,7 @@ public class CalceService {
 
     @Transactional(readOnly = true)
     public List<PostulacionSalida> listarPostulaciones() {
-        return postulaciones.findAll().stream().map(this::salida).toList();
+        return postulaciones.listar();
     }
 
     @Transactional(readOnly = true)
@@ -175,18 +192,22 @@ public class CalceService {
     }
 
     /**
-     * Un CV está vigente si es el último de su tipo y todo lo que declara sigue en el perfil.
-     * Agregar habilidades no lo afecta: sigue siendo cierto.
+     * Un CV está vigente si todo lo que declara sigue en el perfil y, si es base, es el último de
+     * su tipo. Agregar habilidades no lo afecta: sigue siendo cierto.
      */
     private List<Cv> vigentes(Perfil perfil) {
-        return ultimosPorBase(perfil).values().stream()
+        Map<BaseCv, Cv> ultimos = ultimosPorBase(perfil);
+        return cvs.findByPerfilIdOrderById(perfil.getId()).stream()
+                .filter(cv -> cv.isAdaptado() || cv == ultimos.get(cv.getBase()))
                 .filter(cv -> perfil.getHabilidades().containsAll(cv.getCubre()))
                 .toList();
     }
 
     private Map<BaseCv, Cv> ultimosPorBase(Perfil perfil) {
         Map<BaseCv, Cv> ultimos = new EnumMap<>(BaseCv.class);
-        cvs.findByPerfilIdOrderById(perfil.getId()).forEach(cv -> ultimos.put(cv.getBase(), cv));
+        cvs.findByPerfilIdOrderById(perfil.getId()).stream()
+                .filter(cv -> !cv.isAdaptado())
+                .forEach(cv -> ultimos.put(cv.getBase(), cv));
         return ultimos;
     }
 
@@ -201,11 +222,16 @@ public class CalceService {
     }
 
     private PerfilSalida salida(Perfil p) {
-        return new PerfilSalida(p.getNombre(), p.getHabilidades(), p.getVersion());
+        return new PerfilSalida(p.getNombre(), p.getHabilidades());
     }
 
     private CvSalida salida(Cv cv, boolean vigente) {
-        return new CvSalida(cv.getId(), cv.getBase(), cv.getCubre(), !vigente);
+        return new CvSalida(cv.getId(), cv.getBase(), cv.isAdaptado(), cv.getCubre(), !vigente);
+    }
+
+    private CvDetalle detalle(Cv cv, Perfil perfil) {
+        return new CvDetalle(cv.getId(), cv.getBase(), cv.isAdaptado(), cv.getContenido(),
+                !vigentes(perfil).contains(cv));
     }
 
     private PostulacionSalida salida(Postulacion p) {

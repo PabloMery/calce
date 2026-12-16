@@ -81,24 +81,12 @@ class ApiTest {
     }
 
     @Test
-    void rechazaUnCvConHabilidadesQueNoTienes() throws Exception {
-        perfil();
-
-        json("/api/cvs", "{\"base\": \"QA\", \"contenido\": {\"nombre\": \"Prueba\"}, \"cubre\": [\"docker\"]}")
-                .andExpect(status().isConflict());
-    }
-
-    @Test
     void rechazaUnCvCuyoTextoMencionaAlgoFueraDelPerfil() throws Exception {
         perfil();
-        String contenido = "\"contenido\": {\"nombre\": \"Prueba\", \"titulo\": \"Java y Docker\"}";
 
-        json("/api/cvs", "{\"base\": \"QA\", " + contenido + "}")
+        json("/api/cvs", cv("Java y Docker"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(containsString("docker")));
-        // declarar solo lo que sí tienes no sirve para esconder el resto
-        json("/api/cvs", "{\"base\": \"QA\", " + contenido + ", \"cubre\": [\"java\"]}")
-                .andExpect(status().isConflict());
     }
 
     @Test
@@ -137,7 +125,7 @@ class ApiTest {
     void registraElEnvioYElAvance() throws Exception {
         perfil();
         Number cv = idDe(json("/api/cvs",
-                "{\"base\": \"FULLSTACK\", \"contenido\": {\"nombre\": \"Prueba\"}, \"cubre\": [\"java\"]}"));
+                "{\"base\": \"FULLSTACK\", \"contenido\": {\"nombre\": \"Prueba\"}}"));
         Number id = idDe(json("/api/postulaciones", "{\"titulo\": \"Dev\", \"texto\": \"Java\"}"));
 
         mvc.perform(multipart("/api/postulaciones/{id}/envio", id)
@@ -224,6 +212,57 @@ class ApiTest {
                 .andExpect(jsonPath("$[0].id").value(enviado))
                 .andExpect(jsonPath("$[1].id").value(vigente));
         mvc.perform(get("/api/postulaciones/{id}/pdf", postulacion)).andExpect(status().isOk());
+    }
+
+    @Test
+    void editaElMismoCv() throws Exception {
+        perfil();
+        Number id = idDe(json("/api/cvs", cv("Java")));
+
+        editarCv(id, "Java y SQL")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.desactualizado").value(false));
+        editarCv(id, "Docker")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("docker")));
+
+        mvc.perform(get("/api/cvs/{id}", id)).andExpect(jsonPath("$.contenido.titulo").value("Java y SQL"));
+        mvc.perform(get("/api/cvs"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].cubre.length()").value(2));
+    }
+
+    @Test
+    void unCvAdaptadoNoDesactualizaAlBase() throws Exception {
+        perfil();
+        idDe(json("/api/cvs", cv("Java")));
+        idDe(json("/api/cvs", cv("SQL").replace("{\"base\"", "{\"adaptado\": true, \"base\"")));
+
+        mvc.perform(get("/api/cvs"))
+                .andExpect(jsonPath("$[0].desactualizado").value(false))
+                .andExpect(jsonPath("$[1].adaptado").value(true))
+                .andExpect(jsonPath("$[1].desactualizado").value(false));
+    }
+
+    @Test
+    void explicaQueDatosEstanMal() throws Exception {
+        perfil();
+
+        json("/api/postulaciones", "{\"titulo\": \" \", \"texto\": \"Java\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("titulo")));
+        json("/api/cvs", "{\"base\": \"QA\", \"contenido\": {\"nombre\": \" \"}}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El CV necesita un nombre"));
+        json("/api/cvs", "{\"base\": \"QA\", \"contenido\": {\"nombre\": \"Ana\", \"secciones\": \"texto\"}}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("formato")));
+    }
+
+    private ResultActions editarCv(Number id, String titulo) throws Exception {
+        return mvc.perform(put("/api/cvs/{id}", id).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"contenido\": {\"nombre\": \"Prueba\", \"titulo\": \"" + titulo + "\"}}"));
     }
 
     private static String cv(String titulo) {

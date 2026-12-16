@@ -42,8 +42,18 @@ public class CalceController {
 
     @PostMapping("/cvs")
     @ResponseStatus(HttpStatus.CREATED)
-    public CvSalida guardarCv(@Valid @RequestBody CvEntrada entrada) {
+    public CvDetalle guardarCv(@Valid @RequestBody CvEntrada entrada) {
         return servicio.guardarCv(entrada);
+    }
+
+    @GetMapping("/cvs/{id}")
+    public CvDetalle verCv(@PathVariable Long id) {
+        return servicio.verCv(id);
+    }
+
+    @PutMapping("/cvs/{id}")
+    public CvDetalle editarCv(@PathVariable Long id, @Valid @RequestBody CvCambios cambios) {
+        return servicio.editarCv(id, cambios.contenido());
     }
 
     @GetMapping("/cvs")
