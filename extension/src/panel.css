@@ -92,7 +92,7 @@ h2 { font-size: 13px; font-weight: 600; margin: 12px 0 5px; }
 .no li::before { content: "✕ "; color: var(--error); font-weight: 700; }
 
 .sugerido {
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px;
+  display: grid; gap: 8px;
   margin-top: 14px; padding: 8px 10px; border-radius: 6px;
   background: var(--superficie); border: 1px solid var(--borde-suave); border-left: 4px solid var(--acento);
 }
@@ -165,6 +165,7 @@ small { font-size: inherit; font-weight: 400; color: var(--texto-suave); }
 }
 details { margin-top: 8px; }
 summary { cursor: pointer; padding: 6px 0; color: var(--aviso); }
+.neutro summary { color: var(--texto); }
 
 main.editor { max-width: 1320px; font-size: 14px; }
 .columnas { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
@@ -175,6 +176,13 @@ main.editor { max-width: 1320px; font-size: 14px; }
   width: 816px; height: 1056px; border: 0; background: #ffffff; /* papel: blanco también en modo oscuro */
   transform: scale(.75); transform-origin: 0 0; margin: 0 -204px -264px 0;
 }
+.requisitos { padding: 10px 12px; border: 1px solid var(--borde-suave); border-radius: 6px; background: var(--superficie); }
+.requisitos h2:first-child { margin-top: 0; }
+.requisitos .detalle { margin-top: 10px; }
+.requisitos h3 { margin: 10px 0 4px; font-size: 13px; font-weight: 500; color: var(--texto-suave); }
+.texto-oferta { white-space: pre-wrap; max-height: 300px; overflow: auto; }
+.falta li { border-color: var(--aviso); background: var(--aviso-fondo); }
+.falta li::before { content: "+ "; color: var(--aviso); font-weight: 700; }
 .vista .detalle { margin-bottom: 8px; }
 @media (min-width: 1100px) {
   .columnas { grid-template-columns: minmax(0, 1fr) 614px; align-items: start; }

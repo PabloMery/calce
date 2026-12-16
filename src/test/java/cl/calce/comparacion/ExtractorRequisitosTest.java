@@ -79,6 +79,13 @@ class ExtractorRequisitosTest {
     }
 
     @Test
+    void buscaLasHabilidadesPropiasQueNoEstanEnElCatalogo() {
+        assertEquals(Set.of("java", "figma", "c++"),
+                extractor.extraer("Java, Figma y C++.", Set.of("figma", "c++", "sql", "go")));
+        assertEquals(Set.of(), extractor.extraer("Figmas y gota", Set.of("figma", "go")));
+    }
+
+    @Test
     void textoSinTecnologiasNoEncuentraNada() {
         assertEquals(Set.of(), extractor.extraer("Se busca persona proactiva."));
     }

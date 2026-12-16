@@ -1,5 +1,6 @@
 package cl.calce.api;
 
+import cl.calce.comparacion.Comparador.Sugerencia;
 import cl.calce.modelo.BaseCv;
 import cl.calce.modelo.ContenidoCv;
 import cl.calce.modelo.Estado;
@@ -22,7 +23,7 @@ public final class Dtos {
     public record TextoOferta(@NotBlank String texto) { }
 
     public record Comparacion(Set<String> requisitos, Set<String> cumples,
-                              Set<String> teFalta, Long cvReutilizable) { }
+                              Set<String> teFalta, Sugerencia sugerencia) { }
 
     public record CvEntrada(@NotNull BaseCv base, Boolean adaptado, @NotNull ContenidoCv contenido) {
         public CvEntrada {
@@ -32,7 +33,7 @@ public final class Dtos {
 
     public record CvCambios(@NotNull ContenidoCv contenido) { }
 
-    public record VistaPrevia(String html) { }
+    public record VistaPrevia(String html, Set<String> menciona) { }
 
     public record CvSalida(Long id, BaseCv base, boolean adaptado, Set<String> cubre,
                            boolean desactualizado) { }

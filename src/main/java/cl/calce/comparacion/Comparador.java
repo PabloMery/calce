@@ -10,22 +10,35 @@ public class Comparador {
 
     public record CvGuardado(long id, Set<String> cubre) { }
 
-    /** cvReutilizable vacío significa que conviene generar un CV nuevo. */
-    public record Resultado(Set<String> cumples, Set<String> teFalta, Optional<Long> cvReutilizable) { }
+    /** El CV más cercano y lo que tienes, la oferta pide y ese CV no menciona. */
+    public record Sugerencia(long cvId, Set<String> faltan) { }
+
+    /** Sin sugerencia: ningún CV menciona algo de lo que cumples. */
+    public record Resultado(Set<String> cumples, Set<String> teFalta, Optional<Sugerencia> sugerencia) { }
 
     public Resultado comparar(Set<String> requisitos, Set<String> habilidades, List<CvGuardado> cvs) {
-        Set<String> cumples = new TreeSet<>(requisitos);
-        cumples.retainAll(habilidades);
+        Set<String> cumples = comunes(requisitos, habilidades);
 
-        Set<String> teFalta = new TreeSet<>(requisitos);
-        teFalta.removeAll(habilidades);
+        // Gana el que menciona más de lo que cumples; luego, el más enfocado; luego, el más nuevo
+        Optional<Sugerencia> sugerencia = cvs.stream()
+                .filter(cv -> !comunes(cumples, cv.cubre()).isEmpty())
+                .max(Comparator.comparingInt((CvGuardado cv) -> comunes(cumples, cv.cubre()).size())
+                        .thenComparing(cv -> sin(cv.cubre(), requisitos).size(), Comparator.reverseOrder())
+                        .thenComparingLong(CvGuardado::id))
+                .map(cv -> new Sugerencia(cv.id(), sin(cumples, cv.cubre())));
 
-        // Si no hay nada en común, "cubrir todo" sería trivial: no se sugiere ningún CV
-        Optional<Long> reutilizable = cumples.isEmpty() ? Optional.empty() : cvs.stream()
-                .filter(cv -> cv.cubre().containsAll(cumples))
-                .max(Comparator.comparingLong(CvGuardado::id))
-                .map(CvGuardado::id);
+        return new Resultado(cumples, sin(requisitos, habilidades), sugerencia);
+    }
 
-        return new Resultado(cumples, teFalta, reutilizable);
+    private static Set<String> comunes(Set<String> a, Set<String> b) {
+        Set<String> resultado = new TreeSet<>(a);
+        resultado.retainAll(b);
+        return resultado;
+    }
+
+    private static Set<String> sin(Set<String> a, Set<String> b) {
+        Set<String> resultado = new TreeSet<>(a);
+        resultado.removeAll(b);
+        return resultado;
     }
 }

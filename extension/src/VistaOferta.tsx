@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, ErrorApi, etiquetaBase, mensajeDe, urlPdfCv, type Comparacion, type Cv, type Oferta } from './api'
+import { api, ErrorApi, mensajeDe, nombreCv, urlPdfCv, type Comparacion, type Cv, type Oferta } from './api'
 import { Calce } from './Calce'
 
 /** Para páginas que no dejan seleccionar, PDF o correos. Panel escucha el cambio en storage. */
@@ -20,6 +20,15 @@ export function PegarOferta() {
       <button disabled={!texto.trim()}>Comparar</button>
     </form>
   )
+}
+
+const lista = new Intl.ListFormat('es', { type: 'conjunction' })
+
+/** Cuánto de lo que cumples menciona el CV sugerido. */
+export function explicar(cumples: number, faltan: string[]) {
+  if (faltan.length === 0) return 'Menciona todo lo que pide la oferta y está en tu perfil.'
+  return `Menciona ${cumples - faltan.length} de las ${cumples} habilidades que pide la oferta y tienes. `
+    + `No menciona: ${lista.format(faltan)}.`
 }
 
 export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
@@ -43,7 +52,7 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
       .then((r) => {
         if (!vigente) return
         setResultado(r); setFallo(false)
-        alComparar(r.cvReutilizable)
+        alComparar(r.sugerencia?.cvId ?? null)
       })
       .catch(() => {
         if (!vigente) return
@@ -70,17 +79,26 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
     }
   }
 
-  const cv = cvs.find((c) => c.id === resultado?.cvReutilizable)
+  const sugerencia = resultado?.sugerencia
+  const cv = cvs.find((c) => c.id === sugerencia?.cvId)
 
   return (
     <>
       {!resultado && <p className="vacio">{fallo ? 'No se pudo comparar esta oferta.' : 'Comparando…'}</p>}
       {resultado && <Calce resultado={resultado} />}
-      {cv && (
-        <p className="sugerido">
-          <span>Tu CV <b>{etiquetaBase(cv.base)}</b> sirve para esta oferta</span>
-          <a href={urlPdfCv(cv.id)} target="_blank" rel="noreferrer">Ver PDF</a>
-        </p>
+      {cv && sugerencia && resultado && (
+        <div className="sugerido">
+          <p>Tu CV más cercano es <b>{nombreCv(cv)}</b>. {explicar(resultado.cumples.length, sugerencia.faltan)}</p>
+          <p className="fila">
+            <a className="boton" href={`editor.html?cv=${cv.id}&adaptar=1`} target="_blank" rel="noreferrer">
+              Adaptar a esta oferta
+            </a>
+            <a href={urlPdfCv(cv.id)} target="_blank" rel="noreferrer">Ver PDF</a>
+          </p>
+        </div>
+      )}
+      {resultado && !sugerencia && resultado.cumples.length > 0 && (
+        <p className="sugerido">Ningún CV al día menciona lo que cumples. Crea o edita uno en la pestaña CV.</p>
       )}
 
       <form className="separado" onSubmit={guardar}>

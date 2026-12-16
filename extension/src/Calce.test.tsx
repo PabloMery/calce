@@ -5,7 +5,7 @@ import { Calce } from './Calce'
 describe('Calce', () => {
   it('muestra un tramo por requisito y llena los que se cumplen', () => {
     const html = renderToStaticMarkup(<Calce resultado={{
-      requisitos: ['docker', 'java', 'sql'], cumples: ['java', 'sql'], teFalta: ['docker'], cvReutilizable: null,
+      requisitos: ['docker', 'java', 'sql'], cumples: ['java', 'sql'], teFalta: ['docker'], sugerencia: null,
     }} />)
 
     expect(html).toContain('2 de 3')
@@ -15,7 +15,7 @@ describe('Calce', () => {
 
   it('lo explica cuando la oferta no menciona tecnologías conocidas', () => {
     const html = renderToStaticMarkup(
-      <Calce resultado={{ requisitos: [], cumples: [], teFalta: [], cvReutilizable: null }} />)
+      <Calce resultado={{ requisitos: [], cumples: [], teFalta: [], sugerencia: null }} />)
 
     expect(html).toContain('No reconocí tecnologías')
   })

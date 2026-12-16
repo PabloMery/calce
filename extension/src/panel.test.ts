@@ -22,7 +22,7 @@ function contraste(a: string, b: string) {
 }
 
 const TEXTOS = [
-  ['texto', 'fondo'], ['texto', 'superficie'], ['texto', 'ok-fondo'], ['texto', 'error-fondo'],
+  ['texto', 'fondo'], ['texto', 'superficie'], ['texto', 'ok-fondo'], ['texto', 'error-fondo'], ['texto', 'aviso-fondo'],
   ['texto-suave', 'fondo'], ['texto-suave', 'superficie'],
   ['primario', 'fondo'], ['primario', 'superficie'], ['sobre-primario', 'primario'], ['sobre-acento', 'acento'],
   ['ok', 'ok-fondo'], ['aviso', 'aviso-fondo'], ['error', 'error-fondo'], ['aviso', 'fondo'], ['error', 'fondo'],
