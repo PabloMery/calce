@@ -16,6 +16,7 @@ JDK 21, Maven 3.9 y Docker.
 | PUT / GET `/api/perfil` | Guarda o muestra tu perfil |
 | POST `/api/comparaciones` | Compara una oferta sin guardarla |
 | POST / GET `/api/cvs` | Registra o lista tus CV |
+| DELETE `/api/cvs/desactualizados` | Borra los CV desactualizados que ninguna postulación usa |
 | POST / GET `/api/postulaciones` | Guarda o lista postulaciones |
 | POST `/api/postulaciones/{id}/envio` | Registra el envío con su CV y PDF |
 | GET `/api/cvs/{id}/pdf` | Descarga un CV en PDF |

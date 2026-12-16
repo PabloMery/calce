@@ -135,9 +135,37 @@ class ApiTest {
                 .andExpect(content().string(startsWith("%PDF")));
     }
 
+    @Test
+    void borraSoloLosCvDesactualizadosQueNadieUsa() throws Exception {
+        String cv = "{\"base\": \"QA\", \"contenido\": {\"nombre\": \"Prueba\"}}";
+        perfil();
+        Number enviado = idDe(json("/api/cvs", cv));
+        idDe(json("/api/cvs", cv)); // quedará desactualizado y sin uso
+        Number postulacion = idDe(json("/api/postulaciones", "{\"titulo\": \"Dev\", \"texto\": \"Java\"}"));
+        mvc.perform(multipart("/api/postulaciones/{id}/envio", postulacion).param("cvId", enviado.toString()))
+                .andExpect(status().isOk());
+        perfil("Java", "SQL", "Git");
+        Number vigente = idDe(json("/api/cvs", cv));
+
+        mvc.perform(delete("/api/cvs/desactualizados"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.borrados").value(1));
+
+        mvc.perform(get("/api/cvs"))
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(enviado))
+                .andExpect(jsonPath("$[1].id").value(vigente));
+        mvc.perform(get("/api/postulaciones/{id}/pdf", postulacion)).andExpect(status().isOk());
+    }
+
     private void perfil() throws Exception {
+        perfil("Java", "SQL");
+    }
+
+    private void perfil(String... habilidades) throws Exception {
         mvc.perform(put("/api/perfil").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"nombre\": \"Prueba\", \"habilidades\": [\"Java\", \"SQL\"]}"))
+                        .content("{\"nombre\": \"Prueba\", \"habilidades\": [\""
+                                + String.join("\", \"", habilidades) + "\"]}"))
                 .andExpect(status().isOk());
     }
 

@@ -114,6 +114,8 @@ button {
 button:hover { filter: brightness(1.08); }
 button:disabled { opacity: .5; cursor: default; filter: none; }
 .secundario { color: var(--texto); background: transparent; border-color: var(--borde); }
+.peligro { color: var(--error); background: transparent; border-color: var(--error); }
+.confirmar { display: grid; gap: 8px; }
 .fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 [role='status']:empty { display: none; }
 

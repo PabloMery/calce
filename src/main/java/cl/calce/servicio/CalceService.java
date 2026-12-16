@@ -88,6 +88,14 @@ public class CalceService {
                 .toList();
     }
 
+    /** Los que se enviaron a una empresa se conservan: son parte del historial. */
+    public CvBorrados borrarCvDesactualizados() {
+        Perfil perfil = perfilActual();
+        List<Cv> sobrantes = cvs.desactualizadosSinUso(perfil.getId(), perfil.getVersion());
+        cvs.deleteAll(sobrantes);
+        return new CvBorrados(sobrantes.size());
+    }
+
     public PostulacionSalida guardarPostulacion(OfertaEntrada e) {
         String url = e.url() == null || e.url().isBlank() ? null : e.url().strip();
         if (url != null && ofertas.existsByUrl(url)) {

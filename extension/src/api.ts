@@ -83,6 +83,7 @@ export const api = {
   guardarPostulacion: (datos: Oferta & { empresa: string }) =>
     pedir<{ id: number }>('/postulaciones', 'POST', datos),
   listarCvs: () => pedir<Cv[]>('/cvs'),
+  borrarCvDesactualizados: () => pedir<{ borrados: number }>('/cvs/desactualizados', 'DELETE'),
   listarPostulaciones: () => pedir<Postulacion[]>('/postulaciones'),
   enviar: (id: number, cvId: number) => {
     const datos = new FormData()
