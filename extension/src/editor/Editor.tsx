@@ -15,7 +15,8 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
   const [id, setId] = useState(adaptar ? null : idInicial)
   const [adaptado, setAdaptado] = useState(adaptar)
   const [oferta, setOferta] = useState<Oferta | null>(null)
-  const [menciona, setMenciona] = useState<string[]>([])
+  const [{ menciona, fueraDelPerfil }, setMenciona] = useState<{ menciona: string[]; fueraDelPerfil: string[] }>(
+    { menciona: [], fueraDelPerfil: [] })
   const [base, setBase] = useState<BaseCv>('GENERAL')
   const [nombre, setNombre] = useState('')
   const [nombreGuardado, setNombreGuardado] = useState('')
@@ -156,6 +157,10 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
 
           <div className="acciones">
             {error && <p className="error" role="alert">{error}</p>}
+            {fueraDelPerfil.length > 0 && (
+              <p className="detalle">⚠ Tu CV menciona algo que no está en tu perfil: {fueraDelPerfil.join(', ')}.
+                Puedes guardarlo igual, pero no cuenta al sugerir un CV.</p>
+            )}
             <div className="fila">
               <button disabled={guardando || (id !== null && !hayCambios)}>Guardar CV</button>
               {quitado && (

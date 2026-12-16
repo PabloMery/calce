@@ -7,7 +7,7 @@ const ESPERA = 400 // ms sin escribir antes de pedirla
 /** La dibuja el backend con la plantilla del PDF, así no hay dos diseños que mantener iguales. */
 export function VistaPrevia({ contenido, alMencionar }: {
   contenido: ContenidoCv
-  alMencionar: (habilidades: string[]) => void
+  alMencionar: (r: { menciona: string[]; fueraDelPerfil: string[] }) => void
 }) {
   const [html, setHtml] = useState('')
   const [error, setError] = useState('')
@@ -17,7 +17,7 @@ export function VistaPrevia({ contenido, alMencionar }: {
     let vigente = true
     const reloj = setTimeout(() => {
       api.vistaPrevia(enBlanco ? EJEMPLO : contenido)
-        .then((r) => { if (vigente) { setHtml(r.html); setError(''); alMencionar(enBlanco ? [] : r.menciona) } })
+        .then((r) => { if (vigente) { setHtml(r.html); setError(''); alMencionar(enBlanco ? { menciona: [], fueraDelPerfil: [] } : r) } })
         .catch((e) => { if (vigente) setError(mensajeDe(e)) })
     }, ESPERA)
     return () => { vigente = false; clearTimeout(reloj) }

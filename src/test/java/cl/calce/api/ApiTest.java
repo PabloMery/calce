@@ -81,12 +81,23 @@ class ApiTest {
     }
 
     @Test
-    void rechazaUnCvCuyoTextoMencionaAlgoFueraDelPerfil() throws Exception {
+    void loQueNoEstaEnElPerfilSeAvisaPeroNoCuenta() throws Exception {
         perfil();
 
+        json("/api/cvs/vista-previa", cv("Java y Docker"))
+                .andExpect(jsonPath("$.fueraDelPerfil.length()").value(1))
+                .andExpect(jsonPath("$.fueraDelPerfil[0]").value("docker"));
         json("/api/cvs", cv("Java y Docker"))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(containsString("docker")));
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.desactualizado").value(false));
+        mvc.perform(get("/api/cvs"))
+                .andExpect(jsonPath("$[0].cubre.length()").value(1))
+                .andExpect(jsonPath("$[0].cubre[0]").value("java"));
+        json("/api/comparaciones", "{\"texto\": \"Docker\"}")
+                .andExpect(jsonPath("$.sugerencia").value(nullValue()));
+
+        perfil("Java", "SQL", "Docker"); // al agregarla, empieza a contar sin volver a guardar el CV
+        mvc.perform(get("/api/cvs")).andExpect(jsonPath("$[0].cubre.length()").value(2));
     }
 
     @Test
@@ -223,9 +234,6 @@ class ApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.desactualizado").value(false));
-        editarCv(id, "Docker")
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(containsString("docker")));
 
         mvc.perform(get("/api/cvs/{id}", id)).andExpect(jsonPath("$.contenido.titulo").value("Java y SQL"));
         mvc.perform(get("/api/cvs"))
@@ -278,9 +286,8 @@ class ApiTest {
                 .andExpect(jsonPath("$.cumples[0]").value("miro"))
                 .andExpect(jsonPath("$.sugerencia.cvId").value(id));
 
-        perfil("Java"); // al quitarla, el CV deja de estar vigente y no se puede guardar igual
+        perfil("Java"); // al quitarla, el CV deja de estar vigente hasta que lo revisas y guardas
         mvc.perform(get("/api/cvs")).andExpect(jsonPath("$[0].desactualizado").value(true));
-        editarCv(id, "Java y Miro").andExpect(status().isConflict());
         editarCv(id, "Java").andExpect(jsonPath("$.desactualizado").value(false));
     }
 
