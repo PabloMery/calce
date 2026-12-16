@@ -1,8 +1,0 @@
-target/
-.env
-.idea/
-*.iml
-.vscode/
-.claude/
-CLAUDE.md
-.gitignore
