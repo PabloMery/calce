@@ -10,10 +10,12 @@ export interface Datos {
   siguienteId: number
   cambiadoEn: string | null
 }
+export interface Plan { correo: string; completo: boolean }
 export interface PdfGuardado { nombre: string; base64: string }
 
 const DATOS = 'calce'
 const RESPALDADO = 'respaldadoEn'
+const PLAN = 'plan'
 const clavePdf = (postulacion: number) => `pdf-${postulacion}` // aparte, para no leerlos al listar
 
 export async function leer(): Promise<Datos> {
@@ -44,6 +46,12 @@ export async function respaldadoEn() {
   return ((await chrome.storage.local.get(RESPALDADO))[RESPALDADO] as string | undefined) ?? null
 }
 export const marcarRespaldo = () => chrome.storage.local.set({ [RESPALDADO]: new Date().toISOString() })
+
+/** Fuera del respaldo: el plan es de la cuenta y se recupera con Google. */
+export async function leerPlan() {
+  return (await chrome.storage.local.get(PLAN))[PLAN] as Plan | undefined
+}
+export const guardarPlan = (plan: Plan) => chrome.storage.local.set({ [PLAN]: plan })
 
 /** Un solo set: o queda todo lo nuevo, o sigue todo lo anterior. */
 export function reemplazar(datos: Datos, pdfs: Record<string, PdfGuardado>): Promise<void> {

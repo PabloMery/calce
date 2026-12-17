@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.spyOn(api, 'vistaPrevia').mockResolvedValue({ html: '', menciona: ['java'], fueraDelPerfil: [] })
   vi.spyOn(api, 'verPerfil').mockResolvedValue({ nombre: 'Ana', habilidades: [] })
 })
+beforeEach(() => { vi.spyOn(api, 'verPlan').mockResolvedValue({ completo: false, correo: null, adaptados: 0, limite: 2 }) })
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); history.replaceState(null, '', '/') })
 
 it('crea un CV y después sigue editando el mismo', async () => {
@@ -185,4 +186,13 @@ it('adaptar guarda una copia y muestra qué falta mencionar', async () => {
   fireEvent.change(nombre, { target: { value: 'BI' } })
   fireEvent.click(boton('Guardar CV'))
   await waitFor(() => expect(editar).toHaveBeenCalledWith(8, contenido, 'BI'))
+})
+
+it('sin cupo para adaptar, lo dice antes de escribir y no deja guardar', async () => {
+  vi.stubGlobal('chrome', { storage: { session: { get: vi.fn().mockResolvedValue({}) } } })
+  vi.spyOn(api, 'verPlan').mockResolvedValue({ completo: false, correo: null, adaptados: 2, limite: 2 })
+  render(<Editor id={7} adaptar />)
+
+  expect((await screen.findByRole('alert')).textContent).toContain('Ya tienes 2 CV adaptados')
+  expect(boton('Guardar CV').disabled).toBe(true)
 })

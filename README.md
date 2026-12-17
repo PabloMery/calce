@@ -77,12 +77,27 @@ Restaurar **reemplaza** los datos actuales por los del respaldo:
 | POST `/api/motor/comparaciones` | Compara con el perfil y los CV que vienen en la petición |
 | POST `/api/motor/vista-previa` | Muestra un CV y lo que menciona fuera del perfil |
 | POST `/api/motor/pdf` | Crea el PDF de un CV |
+| POST `/api/cuenta` | Dice si una cuenta de Google tiene el plan completo |
+| POST `/api/cuenta/canje` | Canjea un código |
 
-Las rutas `/api/motor` no usan la base de datos ni guardan lo que reciben: son las únicas que usa la extensión y las que se publicarán en la nube. Las demás guardan en PostgreSQL y se retirarán después de traspasar los datos.
+Las rutas `/api/motor` no usan la base de datos ni guardan lo que reciben: junto con `/api/cuenta` son las únicas que usa la extensión y las que se publicarán en la nube. Las demás guardan en PostgreSQL y se retirarán después de traspasar los datos.
 
 La extensión guarda el perfil, los CV, las postulaciones y los PDF enviados en su propio almacenamiento (`chrome.storage.local`). Se borran al desinstalarla, así que en la pestaña Perfil se puede guardar e importar un respaldo.
 
+## Plan gratuito y códigos
+Gratis se pueden guardar 2 CV adaptados; lo demás no tiene límite. Un código quita ese límite. Cada uno sirve una vez y queda ligado a una cuenta de Google.
+
+Para crear códigos (se muestran solo esta vez; en la base queda su huella):
+
+    docker compose run --rm app --crear-codigos=1
+
+Para que se puedan canjear, una sola vez:
+1. En Google Cloud, crea un proyecto y un cliente OAuth de tipo «Aplicación web». No requiere cuenta de facturación.
+2. Agrega como URI de redirección la de la extensión: escribe `chrome.identity.getRedirectURL()` en su consola. Chrome y Firefox tienen una distinta.
+3. Pon el identificador del cliente (no es secreto) en `.env` como `GOOGLE_CLIENT_ID=…` y en `extension/.env.local` como `VITE_GOOGLE_CLIENT_ID=…`; luego vuelve a compilar ambos.
+
 ## Límites actuales
+- El límite del plan gratuito se controla en la extensión, donde están los CV: quien la modifique puede saltárselo.
 - Los datos no se sincronizan entre navegadores: se llevan con un respaldo. El archivo no está cifrado e incluye los datos de contacto.
 - Un complemento temporal de Firefox puede perder sus datos al cerrar el navegador: no sirve para el uso diario.
 - El backend rechaza las peticiones hechas por sitios web, pero no tiene usuarios ni contraseñas: cualquier programa de tu equipo puede usarlo.

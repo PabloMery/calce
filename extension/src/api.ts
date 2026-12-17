@@ -1,6 +1,14 @@
-import { cambiar, guardarPdf, leer, leerPdf, type CvGuardado, type Datos, type PostulacionGuardada } from './almacen'
+import {
+  cambiar, guardarPdf, guardarPlan, leer, leerPdf, leerPlan, type CvGuardado, type Datos, type Plan,
+  type PostulacionGuardada,
+} from './almacen'
+import { pedirCredencial } from './google'
 
-const BASE = 'http://127.0.0.1:8080/api/motor'
+const BASE = 'http://127.0.0.1:8080/api'
+
+/** Solo cuentan los adaptados: los CV base, las postulaciones y el respaldo no tienen límite. */
+export const ADAPTADOS_GRATIS = 2
+export interface EstadoPlan { completo: boolean; correo: string | null; adaptados: number; limite: number }
 
 export interface Oferta { texto: string; url: string; titulo: string }
 export interface Perfil { nombre: string; habilidades: string[] }
@@ -94,15 +102,31 @@ async function pedir(ruta: string, cuerpo: unknown): Promise<Response> {
 
 const motor = {
   habilidades: async (habilidades: string[]): Promise<string[]> =>
-    (await pedir('/habilidades', { habilidades })).json(),
-  comparar: async (cuerpo: object): Promise<Comparacion> => (await pedir('/comparaciones', cuerpo)).json(),
+    (await pedir('/motor/habilidades', { habilidades })).json(),
+  comparar: async (cuerpo: object): Promise<Comparacion> => (await pedir('/motor/comparaciones', cuerpo)).json(),
   vistaPrevia: async (contenido: ContenidoCv, habilidades: string[]): Promise<VistaPrevia> =>
-    (await pedir('/vista-previa', { contenido, habilidades })).json(),
+    (await pedir('/motor/vista-previa', { contenido, habilidades })).json(),
   pdf: async ({ base, nombre, contenido }: CvGuardado): Promise<Archivo> => {
-    const respuesta = await pedir('/pdf', { base, nombre, contenido })
+    const respuesta = await pedir('/motor/pdf', { base, nombre, contenido })
     const archivo = /filename="([^"]+)"/.exec(respuesta.headers.get('Content-Disposition') ?? '')?.[1]
     return { nombre: archivo ?? 'CV.pdf', datos: await respuesta.blob() }
   },
+}
+
+const adaptados = (datos: Datos) => datos.cvs.filter((cv) => cv.adaptado).length
+
+/** shortcut: se controla aquí, donde están los CV; quien modifique la extensión puede saltárselo. Basta para la beta. */
+async function exigirPlan(datos: Datos) {
+  if (adaptados(datos) >= ADAPTADOS_GRATIS && !(await leerPlan())?.completo) {
+    throw new ErrorApi(402, `Ya tienes ${ADAPTADOS_GRATIS} CV adaptados, el máximo del plan gratuito. `
+      + 'Para crear más, canjea un código en el panel, pestaña Perfil.')
+  }
+}
+
+async function activar(ruta: string, cuerpo: object): Promise<Plan> {
+  const plan: Plan = await (await pedir(ruta, { ...cuerpo, credencial: await pedirCredencial() })).json()
+  if (plan.completo) await guardarPlan(plan)
+  return plan
 }
 
 function perfilDe(datos: Datos): Perfil {
@@ -204,6 +228,7 @@ export const api = {
     return conVigencia(datos, buscarCv(datos, id))
   },
   crearCv: (base: BaseCv, escrito: ContenidoCv, adaptado: boolean, nombre: string) => cambiar<CvDetalle>(async (datos) => {
+    if (adaptado) await exigirPlan(datos)
     const contenido = limpio(escrito)
     const cubiertas = await cubre(contenido, perfilDe(datos).habilidades)
     const ultimo = adaptado ? undefined : ultimoBase(datos, base)
@@ -256,6 +281,15 @@ export const api = {
     if (estado === 'GUARDADA') throw new ErrorApi(409, 'Una postulación enviada no vuelve a guardada')
     p.estado = estado
   }),
+  verPlan: async (): Promise<EstadoPlan> => {
+    const [datos, plan] = await Promise.all([leer(), leerPlan()])
+    return {
+      completo: plan?.completo ?? false, correo: plan?.correo ?? null,
+      adaptados: adaptados(datos), limite: ADAPTADOS_GRATIS,
+    }
+  },
+  canjear: (codigo: string) => activar('/cuenta/canje', { codigo }),
+  recuperarPlan: () => activar('/cuenta', {}),
   pdfDeCv: async (id: number) => motor.pdf(buscarCv(await leer(), id)),
   pdfEnviado: async (id: number): Promise<Archivo> => {
     const pdf = await leerPdf(id)

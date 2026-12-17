@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
-import { alCambiarEnOtraPestana, api, ErrorApi, mensajeDe, type Cv, type Oferta, type Postulacion } from './api'
+import { alCambiarEnOtraPestana, api, avisarCambio, ErrorApi, mensajeDe, type Cv, type Oferta, type Postulacion } from './api'
+import { MiPlan } from './MiPlan'
 import { MiPerfil } from './MiPerfil'
 import { MisCv } from './MisCv'
 import { MisPostulaciones } from './MisPostulaciones'
@@ -76,6 +77,7 @@ export function Panel() {
       alCambiar={recargar} />,
     perfil: <>
       <MiPerfil version={version} alGuardar={recargar} />
+      <MiPlan version={version} alCambiar={() => { recargar(); avisarCambio() }} />
       <Respaldo ultimo={respaldo.ultimo} cvs={cvs.length} postulaciones={postulaciones.length} alCambiar={recargar} />
     </>,
   }

@@ -1,18 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { leer } from './almacen'
 import { api, type ContenidoCv } from './api'
+import { pedirCredencial } from './google'
 import { estadoRespaldo, exportar, haceFalta, importar, leerRespaldo } from './copia'
+
+vi.mock('./google', () => ({ pedirCredencial: vi.fn() }))
 
 const CATALOGO = ['java', 'sql', 'git', 'docker']
 let guardado: Record<string, unknown>
+let plan: { correo: string; completo: boolean }
 let pedidos: { ruta: string; cuerpo: Record<string, any> }[]
 
 /** Responde como /api/motor, con un catálogo mínimo. */
 async function motor(url: string, { body }: { body: string }) {
-  const ruta = url.split('/api/motor')[1]
+  const ruta = url.split('/api')[1].replace('/motor', '')
   const cuerpo = JSON.parse(body)
   pedidos.push({ ruta, cuerpo })
   if (ruta === '/habilidades') return Response.json(cuerpo.habilidades.map((h: string) => h.toLowerCase()))
+  if (ruta.startsWith('/cuenta')) return Response.json(plan)
   if (ruta === '/pdf') {
     return new Response('%PDF ' + cuerpo.contenido.titulo,
       { headers: { 'Content-Disposition': 'attachment; filename="CV_Ana_QA.pdf"' } })
@@ -121,6 +126,28 @@ describe('CV', () => {
     await Promise.all([crear('Java', true), crear('Java', true), oferta()])
     const { cvs, postulaciones } = await leer()
     expect(new Set([...cvs, ...postulaciones].map((x) => x.id)).size).toBe(3)
+  })
+})
+
+describe('plan', () => {
+  it('limita solo los CV adaptados nuevos, y un código lo levanta', async () => {
+    await perfil('Java')
+    const primero = await crear('Java', true)
+    await crear('Java', true)
+    await expect(crear('Java', true)).rejects.toMatchObject({ status: 402 })
+    await crear('Java') // un CV base no cuenta
+    await api.editarCv(primero.id, cv('Java, editado'), 'Dev')
+    expect(await api.verPlan()).toEqual({ completo: false, correo: null, adaptados: 2, limite: 2 })
+
+    vi.mocked(pedirCredencial).mockResolvedValue('credencial')
+    plan = { correo: 'ana@ejemplo.cl', completo: false }
+    expect(await api.recuperarPlan()).toEqual(plan)
+    await expect(crear('Java', true)).rejects.toMatchObject({ status: 402 })
+    plan.completo = true
+    await api.canjear('CALCE-1')
+    expect(pedidos.at(-1)).toEqual({ ruta: '/cuenta/canje', cuerpo: { codigo: 'CALCE-1', credencial: 'credencial' } })
+    await crear('Java', true)
+    expect((await (await exportar()).datos.text())).not.toContain('ana@ejemplo.cl')
   })
 })
 

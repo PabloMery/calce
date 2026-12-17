@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
-  api, avisarCambio, BASES, etiquetaBase, mensajeDe, nombreCv, type BaseCv, type ContenidoCv, type Oferta,
+  alCambiarEnOtraPestana, api, avisarCambio, BASES, etiquetaBase, mensajeDe, nombreCv, type BaseCv, type ContenidoCv, type Oferta,
   type Seccion,
 } from '../api'
 import { Descargar } from '../Descargar'
@@ -27,6 +27,7 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
   const [guardando, setGuardando] = useState(false)
   const [aviso, setAviso] = useState('')
   const [error, setError] = useState('')
+  const [sinCupo, setSinCupo] = useState<number | null>(null) // el límite alcanzado, antes de empezar a escribir
   const botonDeshacer = useRef<HTMLButtonElement>(null)
   const hayCambios = contenido !== guardado || nombre !== nombreGuardado
 
@@ -59,6 +60,15 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
       const sugerido = (abierta?.titulo ?? '').slice(0, LARGO_NOMBRE)
       setOferta(abierta); setNombre(sugerido); setNombreGuardado(sugerido)
     })
+  }, [adaptar])
+
+  useEffect(() => {
+    if (!adaptar) return
+    const revisar = () => {
+      api.verPlan().then((p) => setSinCupo(!p.completo && p.adaptados >= p.limite ? p.limite : null)).catch(() => {})
+    }
+    revisar()
+    return alCambiarEnOtraPestana(revisar) // canjear un código en el panel lo habilita aquí
   }, [adaptar])
 
   useEffect(() => {
@@ -113,6 +123,10 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
       <div className="columnas">
         <form onSubmit={guardar}>
           {oferta && <Requisitos oferta={oferta} menciona={menciona} />}
+          {sinCupo !== null && id === null && (
+            <p className="error" role="alert">Ya tienes {sinCupo} CV adaptados, el máximo del plan gratuito. Para
+              guardar este, canjea un código en el panel, pestaña Perfil. También puedes editar uno que ya tengas.</p>
+          )}
           {adaptar && id === null && (
             <p className="detalle">Es una copia: tu CV original no cambia.</p>
           )}
@@ -163,7 +177,7 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
                 Puedes guardarlo igual, pero no cuenta al sugerir un CV.</p>
             )}
             <div className="fila">
-              <button disabled={guardando || (id !== null && !hayCambios)}>Guardar CV</button>
+              <button disabled={guardando || (id === null ? sinCupo !== null : !hayCambios)}>Guardar CV</button>
               {quitado && (
                 <button type="button" className="secundario" ref={botonDeshacer}
                   onClick={() => { setContenido(quitado); setQuitado(null) }}>Deshacer</button>
