@@ -31,7 +31,7 @@ src/main/java/cl/calce/
   modelo/       + ContenidoCv (records tipados, reemplaza Map<String,Object>)
   comparacion/  Comparador ordena CV por cercanía
   servicio/     CalceService, PlantillaCv, GeneradorPdf; IA en la fase 4
-  api/          + GET y PUT /api/cvs/{id}; autenticación en la fase 5
+  api/          + GET y PUT /api/cvs/{id}; rutas sin datos en la fase 5
 extension/
   panel.html    comparar, elegir CV, postular
   editor.html   crear, editar y adaptar CV (pestaña completa)
@@ -102,14 +102,27 @@ Pablo postula a 10 ofertas reales, sin funciones nuevas. Por cada una anota: si 
 **Listo cuando:** las pruebas rechazan respuestas con habilidades ajenas al perfil, y Calce funciona igual sin clave o sin conexión.
 
 ### Fase 5. Nube y beta gratuita
-1. Comparar hosting gratuito con una prueba real: memoria para Java, pausas, límites y respaldos.
-2. Cuentas y dueño de los datos. Hoy `oferta` y `postulacion` no pertenecen a ningún perfil: hay que enlazarlas y filtrar todas las consultas por usuario.
-3. Reemplazar `SoloLocal` en la nube por autenticación, HTTPS, orígenes permitidos, límites de uso y de tamaño.
-4. Descargar los datos propios, eliminar la cuenta y publicar la política de privacidad.
-5. Respaldos automáticos, registros sin datos personales y `/code-review` más `/security-review`.
-6. Publicar en Firefox y Chrome, e invitar a 5 a 10 personas.
+**Cambio de diciembre de 2026:** los datos viven en el navegador de cada persona y la nube solo calcula. Así no hay una base común que robar, ni cuentas ni contraseñas. A cambio, los datos no se sincronizan entre equipos y se pierden al desinstalar la extensión si no hay respaldo.
 
-**Listo cuando:** una prueba por cada ruta demuestra que una persona no puede ver ni cambiar datos de otra.
+1. **Hecho:** comparar hosting. Cloud Run es la opción elegida: Calce funcionó con 512 MB y 1 CPU, pero no arrancó con 0,1 CPU (Render). Exige cuenta de facturación, que se crea recién en el paso 6.
+2. Rutas `/api/motor`: comparan, muestran la vista previa y crean el PDF con lo que llega en la petición, sin base de datos.
+3. Guardar perfil, CV, postulaciones y PDF enviados en el almacenamiento de la extensión (no en la caché, que el navegador puede borrar).
+4. Exportar e importar un respaldo, y avisar cuando haga falta uno. Sin esto no hay beta.
+5. Traspasar los datos de Pablo desde PostgreSQL y comprobar que están todos. La base actual no se borra hasta entonces; después se retiran las rutas y tablas que ya no se usen.
+6. Publicar solo el motor en la nube: HTTPS, orígenes permitidos en lugar de `SoloLocal`, límites de uso y de tamaño, una sola instancia, alerta de presupuesto y registros sin el contenido de las peticiones.
+7. Política de privacidad y declaración de datos en las tiendas. Hoy el manifiesto de Firefox dice que no se envía nada (`none`); al usar la nube habrá que declarar que el CV se transmite.
+8. **Verificación final, antes de invitar a nadie.** Lista en el repositorio con cada punto, su evidencia (prueba, archivo o captura) y lo que quede pendiente:
+   - **Leyes de Chile:** Ley 19.628 vigente y Ley 21.719, que la moderniza. Según Garrigues, la Ley 21.855 postergó su aplicación al 15 de octubre de 2027: confirmarlo en el Diario Oficial. Si hay usuarios de otros países, revisar también sus leyes. Consultar a un profesional antes de cobrar.
+   - **ISO/IEC 25010 (calidad del software):** revisar sus nueve características: adecuación funcional, eficiencia, compatibilidad, capacidad de interacción, fiabilidad, seguridad, mantenibilidad, flexibilidad y protección frente a daños.
+   - **ISO/IEC 27001 y 27701 (seguridad y privacidad):** aplicar los controles que correspondan a un proyecto de una persona. Es una autoevaluación: Calce no puede decir que está certificado.
+   - **OWASP ASVS y WCAG AA**, más `/code-review` y `/security-review`.
+9. Publicar la extensión e invitar a 5 a 10 personas:
+   - **Firefox primero.** Se sube a addons.mozilla.org con el código fuente y las instrucciones para compilarlo, porque Vite lo empaqueta. Su equipo de revisión debe obtener el mismo resultado: probar la compilación en su entorno (Node 24, hoy usamos 22).
+   - **Chrome después.** Cobra un registro único. La beta puede ir como «no listada»: la instala quien tenga el enlace. La revisión suele tardar unos días y puede llegar a semanas.
+   - **Edge, opcional.** No cobra registro y debería servir la misma versión de Chrome.
+   - Para las tres: descripción, capturas con datos ficticios, justificación de cada permiso y enlace a la política de privacidad.
+
+**Listo cuando:** el servicio publicado funciona sin base de datos, y un respaldo exportado se importa en un navegador vacío con los mismos registros.
 
 **Ritmo:** lo que ocupa calendario es la revisión de Pablo, la fase 3, las cuentas externas y la revisión de las tiendas, más que escribir el código. Si el plazo aprieta, se recorta la fase 4, nunca la seguridad de la fase 5.
 
@@ -127,13 +140,13 @@ Pablo postula a 10 ofertas reales, sin funciones nuevas. Por cada una anota: si 
 | Perder datos al migrar | Respaldo probado en la fase 0, antes de V3 |
 | La IA inventa experiencia o logros | El validador solo detecta habilidades, así que la revisión humana es obligatoria |
 | El hosting gratuito no soporta Java o se pausa | Probarlo antes de construir la fase 5 |
-| Datos personales de terceros | Revisar la Ley 21.719 de Chile y, antes de cobrar, consultar a un profesional |
+| Datos personales de terceros | Verificación final de la fase 5 (paso 8) y, antes de cobrar, consultar a un profesional |
+| Perder los datos guardados en el navegador | Exportar e importar respaldos antes de la beta (fase 5) |
 | Construir sin saber si alguien lo quiere | La beta decide si se habla de cobro |
 
 Por decidir, sin bloquear las fases 0 a 2:
-- **Inicio de sesión:** recomendado, cuenta de Google, para no guardar contraseñas ni enviar correos.
 - **Cuándo pagar servidor:** propuesta, al llegar a 20 personas activas por semana o si las pausas molestan en la beta.
-- **Chrome Web Store:** cobra un registro único, por confirmar. Con presupuesto 0, se publica primero en Firefox.
+- **Chrome Web Store:** cobra un registro único (confirmar el monto al registrarse). Con presupuesto 0, se publica primero en Firefox.
 - **Licencia y visibilidad del repo:** definir antes de la beta, porque afecta una venta futura.
 
 ## Al aprobar este plan

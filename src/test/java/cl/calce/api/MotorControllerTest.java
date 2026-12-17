@@ -1,0 +1,78 @@
+package cl.calce.api;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import cl.calce.servicio.Motor;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+/** Sin Spring Boot ni PostgreSQL: si estas rutas necesitaran la base de datos, fallarían aquí. */
+class MotorControllerTest {
+
+    private static final String CV = "{\"nombre\": \"Ana Pérez\", \"titulo\": \"Java y Docker\"}";
+
+    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new MotorController(new Motor()))
+            .setControllerAdvice(new ManejadorErrores()).build();
+
+    @Test
+    void normalizaLasHabilidades() throws Exception {
+        pedir("habilidades", "{\"habilidades\": [\"SpringBoot\", \"Figma\"]}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[1]").value("spring boot"));
+    }
+
+    @Test
+    void comparaYSugiereSoloConLoQueRecibe() throws Exception {
+        String datos = "{\"titulo\": \"Analista QA\", \"texto\": \"Java, SQL y Docker\", "
+                + "\"habilidades\": [\"Java\", \"SQL\"], \"cvs\": [%s]}";
+
+        pedir("comparaciones", datos.formatted("{\"id\": 1, \"base\": \"QA\", \"cubre\": [\"java\"]}, "
+                + "{\"id\": 2, \"base\": \"GENERAL\", \"cubre\": [\"java\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cumples.length()").value(2))
+                .andExpect(jsonPath("$.teFalta[0]").value("docker"))
+                .andExpect(jsonPath("$.sugerencia.cvId").value(1)) // empatan: decide el cargo
+                .andExpect(jsonPath("$.sugerencia.faltan[0]").value("sql"));
+        pedir("comparaciones", datos.formatted("")).andExpect(jsonPath("$.sugerencia").value(nullValue()));
+    }
+
+    @Test
+    void muestraLaVistaPreviaYLoQueNoEstaEnElPerfil() throws Exception {
+        pedir("vista-previa", "{\"contenido\": " + CV + ", \"habilidades\": [\"Java\"]}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.html").value(containsString("<h1>Ana Pérez</h1>")))
+                .andExpect(jsonPath("$.menciona.length()").value(2))
+                .andExpect(jsonPath("$.fueraDelPerfil[0]").value("docker"));
+    }
+
+    @Test
+    void generaElPdfConSuNombre() throws Exception {
+        pedir("pdf", "{\"base\": \"QA\", \"nombre\": \"Dev Web\", \"contenido\": " + CV + "}")
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF))
+                .andExpect(header().string("Content-Disposition", containsString("CV_Ana_Perez_Dev_Web.pdf")))
+                .andExpect(content().string(startsWith("%PDF")));
+    }
+
+    @Test
+    void rechazaDatosIncompletos() throws Exception {
+        pedir("comparaciones", "{\"texto\": \"Java\", \"habilidades\": []}").andExpect(status().isBadRequest());
+        pedir("comparaciones", "{\"texto\": \"Java\", \"habilidades\": [], \"cvs\": [{\"id\": 1}]}")
+                .andExpect(status().isBadRequest());
+        pedir("pdf", "{\"base\": \"QA\", \"contenido\": {\"nombre\": \" \"}}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El CV necesita un nombre"));
+    }
+
+    private ResultActions pedir(String ruta, String cuerpo) throws Exception {
+        return mvc.perform(post("/api/motor/" + ruta).contentType(MediaType.APPLICATION_JSON).content(cuerpo));
+    }
+}

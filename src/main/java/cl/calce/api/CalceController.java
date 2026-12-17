@@ -104,7 +104,7 @@ public class CalceController {
         return descarga(servicio.pdfEnviado(id));
     }
 
-    private ResponseEntity<byte[]> descarga(Archivo archivo) {
+    static ResponseEntity<byte[]> descarga(Archivo archivo) {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
