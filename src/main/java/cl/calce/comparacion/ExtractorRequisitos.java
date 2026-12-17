@@ -109,7 +109,7 @@ public class ExtractorRequisitos {
         agregar("tableau");
         agregarRegex("looker", "looker(?: studio)?");
         agregar("etl", "etls", "elt");
-        agregar("data warehouse");
+        agregar("data warehouse", "datawarehouse");
         agregar("data lake", "datalake");
         agregar("snowflake");
         agregar("redshift");
@@ -131,7 +131,11 @@ public class ExtractorRequisitos {
         agregar("langgraph");
         agregar("openai");
         agregar("claude");
+        agregar("gemini");
         agregar("copilot", "github copilot");
+        // "agentes" solo también son personas: debe ir junto a IA
+        agregarRegex("agentes de ia", "agentes? (?:de |con )?(?:ia|ai|inteligencia artificial)|ai agents?"
+                + "|ia(?:/ml)?(?:,| y) agentes");
         agregar("mcp");
         agregar("prompt engineering");
 
@@ -178,6 +182,7 @@ public class ExtractorRequisitos {
                 "pruebas unitarias y de integración", "pruebas unitarias e integración");
         agregar("pruebas funcionales", "pruebas funcionales y de regresión");
         agregar("pruebas de regresión", "pruebas funcionales y de regresión");
+        agregar("planes de prueba", "planes de pruebas", "plan de pruebas", "plan de prueba", "test plan", "test plans");
         agregar("pruebas automatizadas", "automatización de pruebas", "test automation");
         agregar("selenium");
         agregar("cypress");

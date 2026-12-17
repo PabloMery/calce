@@ -78,6 +78,19 @@ class ExtractorRequisitosTest {
         assertEquals(Set.of(), extractor.extraer("Cuida la imagen de la empresa"));
     }
 
+    /** Frases de las ofertas a las que se postuló en la fase 3. */
+    @Test
+    void reconoceAgentesDeIaYPlanesDePrueba() {
+        assertEquals(Set.of("etl", "data warehouse"),
+                extractor.extraer("ETL para ingesta de datos en datawarehouse"));
+        assertEquals(Set.of("agentes de ia", "gemini"),
+                extractor.extraer("Dominio en herramientas de IA, agentes, orquestación y flujos con Gemini"));
+        assertEquals(Set.of("agentes de ia"), extractor.extraer("Diseñar e implementar agentes de IA"));
+        assertEquals(Set.of("agentes de ia", "planes de prueba"),
+                extractor.extraer("Calidad de sistemas con IA/ML y agentes. Diseño de estrategias y planes de prueba"));
+        assertEquals(Set.of(), extractor.extraer("Supervisar agentes de call center y agentes de ventas"));
+    }
+
     @Test
     void buscaLasHabilidadesPropiasQueNoEstanEnElCatalogo() {
         assertEquals(Set.of("java", "figma", "c++"),
