@@ -1,0 +1,218 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { leer } from './almacen'
+import { api, type ContenidoCv } from './api'
+import { estadoRespaldo, exportar, haceFalta, importar, leerRespaldo } from './copia'
+
+const CATALOGO = ['java', 'sql', 'git', 'docker']
+let guardado: Record<string, unknown>
+let pedidos: { ruta: string; cuerpo: Record<string, any> }[]
+
+/** Responde como /api/motor, con un catálogo mínimo. */
+async function motor(url: string, { body }: { body: string }) {
+  const ruta = url.split('/api/motor')[1]
+  const cuerpo = JSON.parse(body)
+  pedidos.push({ ruta, cuerpo })
+  if (ruta === '/habilidades') return Response.json(cuerpo.habilidades.map((h: string) => h.toLowerCase()))
+  if (ruta === '/pdf') {
+    return new Response('%PDF ' + cuerpo.contenido.titulo,
+      { headers: { 'Content-Disposition': 'attachment; filename="CV_Ana_QA.pdf"' } })
+  }
+  if (ruta === '/comparaciones') return Response.json({ sugerencia: null })
+  if (!cuerpo.contenido.nombre) return Response.json({ detail: 'El CV necesita un nombre' }, { status: 400 })
+  const palabras = JSON.stringify(cuerpo.contenido).toLowerCase().split(/[^a-zñáéíóú]+/)
+  const menciona = [...new Set([...CATALOGO, ...cuerpo.habilidades])].filter((h) => palabras.includes(h))
+  return Response.json({ html: '', menciona, fueraDelPerfil: [] })
+}
+
+beforeEach(() => {
+  guardado = {}
+  pedidos = []
+  let cola: Promise<unknown> = Promise.resolve()
+  vi.stubGlobal('chrome', { storage: { local: {
+    get: async (clave: string) => structuredClone(clave in guardado ? { [clave]: guardado[clave] } : {}),
+    set: async (datos: object) => { Object.assign(guardado, structuredClone(datos)) },
+    remove: async (claves: string[]) => claves.forEach((c) => delete guardado[c]),
+  } } })
+  vi.stubGlobal('navigator', { locks: { // de a uno, como el navegador
+    request: (_: string, accion: () => Promise<unknown>) => {
+      const turno = cola.then(accion)
+      cola = turno.catch(() => {})
+      return turno
+    },
+  } })
+  vi.stubGlobal('fetch', vi.fn(motor))
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const cv = (titulo: string): ContenidoCv => ({ nombre: 'Ana', titulo, contacto: [], secciones: [] })
+const crear = (titulo: string, adaptado = false, base: 'QA' | 'GENERAL' = 'QA') => api.crearCv(base, cv(titulo), adaptado, '')
+const perfil = (...habilidades: string[]) => api.guardarPerfil('Ana', habilidades)
+const oferta = (url = '') => api.guardarPostulacion({ titulo: 'Dev', empresa: '', url, texto: 'Java' })
+const desactualizados = async () => (await api.listarCvs()).filter((c) => c.desactualizado).map((c) => c.id)
+
+describe('CV', () => {
+  it('sin perfil pide guardarlo primero', async () => {
+    await expect(api.listarCvs()).rejects.toMatchObject({ status: 404 })
+    await expect(api.comparar({ texto: 'Java', titulo: '' })).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('cubre solo lo que menciona y está en el perfil', async () => {
+    await perfil('Java', 'SQL')
+    await crear('Java y Docker')
+    expect((await api.listarCvs())[0].cubre).toEqual(['java'])
+
+    await perfil('Java', 'SQL', 'Docker') // al agregarla, cuenta sin volver a guardar el CV
+    expect((await api.listarCvs())[0].cubre).toEqual(['java', 'docker'])
+  })
+
+  it('un CV base reemplaza al anterior de su tipo; uno adaptado, no', async () => {
+    await perfil('Java', 'SQL')
+    const primero = await crear('Java')
+    await crear('SQL', true)
+    await crear('Java', false, 'GENERAL')
+    expect(await desactualizados()).toEqual([])
+    await crear('Java y SQL')
+    expect(await desactualizados()).toEqual([primero.id])
+  })
+
+  it('guardar el mismo contenido no lo duplica, aunque tenga líneas en blanco', async () => {
+    await perfil('Java')
+    const { id } = await crear('Java')
+    expect((await api.crearCv('QA', { ...cv('Java'), contacto: [' '] }, false, '')).id).toBe(id)
+    expect(await api.listarCvs()).toHaveLength(1)
+  })
+
+  it('quitar una habilidad desactualiza el CV que la declara, hasta que se edita', async () => {
+    await perfil('Java', 'SQL')
+    const { id } = await crear('Java y SQL')
+    await perfil('Java')
+    expect(await desactualizados()).toEqual([id])
+
+    expect((await api.editarCv(id, cv('Java'), '')).desactualizado).toBe(false)
+    expect((await api.verCv(id)).contenido.titulo).toBe('Java')
+  })
+
+  it('compara solo con los vigentes y sin enviar su contenido', async () => {
+    await perfil('Java')
+    await crear('Java')
+    const { id } = await crear('Java, más nuevo')
+    await api.comparar({ texto: 'Java', titulo: 'QA' })
+    expect(pedidos.at(-1)).toEqual({ ruta: '/comparaciones', cuerpo: {
+      texto: 'Java', titulo: 'QA', habilidades: ['java'], cvs: [{ id, base: 'QA', cubre: ['java'] }],
+    } })
+  })
+
+  it('si el motor falla o rechaza el CV, no guarda nada', async () => {
+    await perfil('Java')
+    await expect(api.crearCv('QA', { ...cv('Java'), nombre: '' }, false, '')).rejects.toThrow('necesita un nombre')
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('sin conexión')))
+    await expect(crear('Java')).rejects.toMatchObject({ status: 0 })
+    expect(await api.listarCvs()).toEqual([])
+  })
+
+  it('un backend sin estas rutas no se confunde con que falte el perfil', async () => {
+    await perfil('Java')
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 404 })))
+    await expect(api.comparar({ texto: 'Java', titulo: '' })).rejects.toMatchObject({ status: 0 })
+  })
+
+  it('dos pestañas que guardan a la vez no se pisan', async () => {
+    await perfil('Java')
+    await Promise.all([crear('Java', true), crear('Java', true), oferta()])
+    const { cvs, postulaciones } = await leer()
+    expect(new Set([...cvs, ...postulaciones].map((x) => x.id)).size).toBe(3)
+  })
+})
+
+describe('postulaciones', () => {
+  it('no repite enlaces, pero permite conservar el propio', async () => {
+    const { id } = await oferta('https://ejemplo.cl/1')
+    await oferta('https://ejemplo.cl/2')
+    await expect(oferta('https://ejemplo.cl/1')).rejects.toMatchObject({ status: 409 })
+    await api.editarPostulacion(id, { titulo: 'Dev Jr', empresa: ' ', url: 'https://ejemplo.cl/1' })
+    expect((await api.listarPostulaciones())[0]).toMatchObject({ titulo: 'Dev Jr', empresa: null })
+    await expect(api.editarPostulacion(id, { titulo: 'Dev', empresa: '', url: 'https://ejemplo.cl/2' }))
+      .rejects.toMatchObject({ status: 409 })
+    await expect(api.editarPostulacion(id, { titulo: ' ', empresa: '', url: '' })).rejects.toMatchObject({ status: 400 })
+  })
+
+  it('conserva el PDF que se envió aunque el CV cambie, y no se envía dos veces', async () => {
+    await perfil('Java')
+    const { id: cvId } = await crear('Java')
+    const { id } = await oferta()
+    await expect(api.cambiarEstado(id, 'ENTREVISTA')).rejects.toThrow('Primero registra el envío')
+    await api.enviar(id, cvId)
+    await api.editarCv(cvId, cv('Otro'), '')
+
+    const pdf = await api.pdfEnviado(id)
+    expect([pdf.nombre, await pdf.datos.text()]).toEqual(['CV_Ana_QA.pdf', '%PDF Java'])
+    await expect(api.enviar(id, cvId)).rejects.toThrow('ya fue enviada')
+    await api.cambiarEstado(id, 'ENTREVISTA')
+    expect((await api.listarPostulaciones())[0]).toMatchObject({ estado: 'ENTREVISTA', cvId })
+  })
+
+  it('borra los CV desactualizados, salvo los enviados', async () => {
+    await perfil('Java', 'SQL')
+    const enviado = await crear('Java')
+    await crear('SQL')
+    const vigente = await crear('Java y SQL')
+    await api.enviar((await oferta()).id, enviado.id)
+    expect(await api.borrarCvDesactualizados()).toEqual({ borrados: 1 })
+    expect((await api.listarCvs()).map((c) => c.id)).toEqual([enviado.id, vigente.id])
+  })
+})
+
+describe('respaldo', () => {
+  async function llenar() {
+    await perfil('Java')
+    await api.enviar((await oferta()).id, (await crear('Java')).id)
+    return (await exportar()).datos.text()
+  }
+
+  it('se importa en un navegador vacío con los mismos registros y PDF', async () => {
+    const texto = await llenar()
+    const { cambiadoEn: _, ...antes } = await leer()
+    const pdf = guardado['pdf-1']
+    guardado = {}
+    await importar(leerRespaldo(texto))
+
+    expect(await leer()).toMatchObject(antes)
+    expect(guardado['pdf-1']).toEqual(pdf)
+    expect((await estadoRespaldo()).haceFalta).toBe(false)
+  })
+
+  it('importar reemplaza todo, también los PDF que sobran', async () => {
+    const vacio = await (await exportar()).datos.text()
+    await llenar()
+    await importar(leerRespaldo(vacio))
+    expect(await api.listarPostulaciones()).toEqual([])
+    expect(guardado['pdf-1']).toBeUndefined()
+  })
+
+  it('rechaza archivos ajenos, dañados o incompletos', async () => {
+    const bueno = JSON.parse(await llenar())
+    const con = (cambio: (r: any) => void) => { const r = structuredClone(bueno); cambio(r); return JSON.stringify(r) }
+    expect(() => leerRespaldo(con(() => {}))).not.toThrow()
+    for (const malo of [
+      '', '{}', 'null', '[]',
+      con((r) => { r.formato = 'otro' }),
+      con((r) => { r.datos.cvs[0].contenido.secciones = 'texto' }),
+      con((r) => { r.datos.cvs[0].base = 'OTRO' }),
+      con((r) => { r.datos.cvs = [] }), // la postulación quedaría sin su CV
+      con((r) => { r.pdfs = {} }), // y sin el PDF que se envió
+      con((r) => { r.datos.postulaciones[0].estado = 'toString' }),
+      con((r) => { r.datos.postulaciones.push(r.datos.postulaciones[0]) }),
+    ]) expect(() => leerRespaldo(malo)).toThrow('no es un respaldo')
+  })
+
+  it('avisa si nunca hubo uno o si hay cambios y pasó una semana', async () => {
+    await llenar()
+    const datos = { ...await leer(), cambiadoEn: '2026-12-05T00:00:00.000Z' }
+    const el = (dia: number) => Date.parse(`2026-12-${dia}T00:00:00.000Z`)
+    expect(haceFalta(datos, null)).toBe(true)
+    expect(haceFalta({ ...datos, cvs: [] }, null)).toBe(false)
+    expect(haceFalta(datos, '2026-12-04T00:00:00.000Z', el(10))).toBe(false)
+    expect(haceFalta(datos, '2026-12-04T00:00:00.000Z', el(12))).toBe(true)
+    expect(haceFalta(datos, '2026-12-06T00:00:00.000Z', el(30))).toBe(false)
+  })
+})

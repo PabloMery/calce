@@ -105,10 +105,10 @@ Pablo postula a 10 ofertas reales, sin funciones nuevas. Por cada una anota: si 
 **Cambio de diciembre de 2026:** los datos viven en el navegador de cada persona y la nube solo calcula. Así no hay una base común que robar, ni cuentas ni contraseñas. A cambio, los datos no se sincronizan entre equipos y se pierden al desinstalar la extensión si no hay respaldo.
 
 1. **Hecho:** comparar hosting. Cloud Run es la opción elegida: Calce funcionó con 512 MB y 1 CPU, pero no arrancó con 0,1 CPU (Render). Exige cuenta de facturación, que se crea recién en el paso 6.
-2. Rutas `/api/motor`: comparan, muestran la vista previa y crean el PDF con lo que llega en la petición, sin base de datos.
-3. Guardar perfil, CV, postulaciones y PDF enviados en el almacenamiento de la extensión (no en la caché, que el navegador puede borrar).
-4. Exportar e importar un respaldo, y avisar cuando haga falta uno. Sin esto no hay beta.
-5. Traspasar los datos de Pablo desde PostgreSQL y comprobar que están todos. La base actual no se borra hasta entonces; después se retiran las rutas y tablas que ya no se usen.
+2. **Hecho:** rutas `/api/motor`: comparan, muestran la vista previa y crean el PDF con lo que llega en la petición, sin base de datos.
+3. **Hecho:** guardar perfil, CV, postulaciones y PDF enviados en el almacenamiento de la extensión (no en la caché, que el navegador puede borrar).
+4. **Hecho:** exportar e importar un respaldo, y avisar cuando haga falta uno. Sin esto no hay beta.
+5. Instalar la extensión de forma permanente **antes** del traspaso. En Firefox hoy es un complemento temporal y, según Mozilla, al descargarse se borra su almacenamiento: hay que firmarla en addons.mozilla.org como «no listada», o usar Chrome. Luego, traspasar los datos de Pablo desde PostgreSQL y comprobar que están todos. La base actual no se borra hasta entonces; después se retiran las rutas y tablas que ya no se usen.
 6. Publicar solo el motor en la nube: HTTPS, orígenes permitidos en lugar de `SoloLocal`, límites de uso y de tamaño, una sola instancia, alerta de presupuesto y registros sin el contenido de las peticiones.
 7. Política de privacidad y declaración de datos en las tiendas. Hoy el manifiesto de Firefox dice que no se envía nada (`none`); al usar la nube habrá que declarar que el CV se transmite.
 8. **Verificación final, antes de invitar a nadie.** Lista en el repositorio con cada punto, su evidencia (prueba, archivo o captura) y lo que quede pendiente:

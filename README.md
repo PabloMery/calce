@@ -78,9 +78,13 @@ Restaurar **reemplaza** los datos actuales por los del respaldo:
 | POST `/api/motor/vista-previa` | Muestra un CV y lo que menciona fuera del perfil |
 | POST `/api/motor/pdf` | Crea el PDF de un CV |
 
-Las rutas `/api/motor` no usan la base de datos ni guardan lo que reciben: son las que se publicarán en la nube cuando los datos vivan en el navegador. La extensión todavía no las usa.
+Las rutas `/api/motor` no usan la base de datos ni guardan lo que reciben: son las únicas que usa la extensión y las que se publicarán en la nube. Las demás guardan en PostgreSQL y se retirarán después de traspasar los datos.
+
+La extensión guarda el perfil, los CV, las postulaciones y los PDF enviados en su propio almacenamiento (`chrome.storage.local`). Se borran al desinstalarla, así que en la pestaña Perfil se puede guardar e importar un respaldo.
 
 ## Límites actuales
+- Los datos no se sincronizan entre navegadores: se llevan con un respaldo. El archivo no está cifrado e incluye los datos de contacto.
+- Un complemento temporal de Firefox puede perder sus datos al cerrar el navegador: no sirve para el uso diario.
 - El backend rechaza las peticiones hechas por sitios web, pero no tiene usuarios ni contraseñas: cualquier programa de tu equipo puede usarlo.
 - El extractor solo reconoce las tecnologías de su catálogo y las habilidades de tu perfil, escritas igual.
 - El aviso de habilidades fuera del perfil solo reconoce las del catálogo. Lo que el catálogo no conoce no se detecta, y tampoco la experiencia o los logros inventados.

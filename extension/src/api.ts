@@ -1,4 +1,6 @@
-const BASE = 'http://127.0.0.1:8080/api'
+import { cambiar, guardarPdf, leer, leerPdf, type CvGuardado, type Datos, type PostulacionGuardada } from './almacen'
+
+const BASE = 'http://127.0.0.1:8080/api/motor'
 
 export interface Oferta { texto: string; url: string; titulo: string }
 export interface Perfil { nombre: string; habilidades: string[] }
@@ -34,7 +36,7 @@ export interface CvDetalle {
 export type Estado = 'GUARDADA' | 'ENVIADA' | 'ENTREVISTA' | 'RECHAZADA' | 'ACEPTADA'
 
 // Cada estado lleva ícono y texto, así el color no es la única señal
-const ESTADOS: Record<Estado, string> = {
+export const ESTADOS: Record<Estado, string> = {
   GUARDADA: '● Guardada',
   ENVIADA: '➤ Enviada',
   ENTREVISTA: '◆ Entrevista',
@@ -53,8 +55,8 @@ export interface Postulacion {
   cvId: number | null
 }
 
-export const urlPdfCv = (id: number) => `${BASE}/cvs/${id}/pdf`
-export const urlPdfEnviado = (id: number) => `${BASE}/postulaciones/${id}/pdf`
+export interface Archivo { nombre: string; datos: Blob }
+export interface VistaPrevia { html: string; menciona: string[]; fueraDelPerfil: string[] }
 
 export class ErrorApi extends Error {
   constructor(public readonly status: number, mensaje: string) {
@@ -70,56 +72,197 @@ export const enlaceSeguro = (url: string | null) => (url && /^https?:\/\//i.test
 const BACKEND_ANTIGUO = 'El backend es de una versión anterior. Actualízalo con: docker compose up -d --build'
 const SIN_CONEXION = 'No pude conectar con Calce. Enciéndelo con: docker compose up -d'
 
-async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Promise<T> {
+/** El motor calcula y responde sin guardar nada: cada petición lleva los datos que necesita. */
+async function pedir(ruta: string, cuerpo: unknown): Promise<Response> {
   let respuesta: Response
   try {
     respuesta = await fetch(BASE + ruta, {
-      method: metodo,
-      // con FormData el navegador pone el Content-Type por su cuenta
-      headers: cuerpo && !(cuerpo instanceof FormData) ? { 'Content-Type': 'application/json' } : undefined,
-      body: cuerpo instanceof FormData ? cuerpo : cuerpo ? JSON.stringify(cuerpo) : undefined,
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cuerpo),
     })
   } catch {
     throw new ErrorApi(0, SIN_CONEXION)
   }
+  if (respuesta.status === 404) throw new ErrorApi(0, BACKEND_ANTIGUO) // no conoce estas rutas
   if (!respuesta.ok) {
     const { detail } = await respuesta.json().catch(() => ({})) as { detail?: string }
     throw new ErrorApi(respuesta.status, detail ?? `El backend respondió con error ${respuesta.status}.`)
   }
-  return respuesta.json() as Promise<T>
+  return respuesta
+}
+
+const motor = {
+  habilidades: async (habilidades: string[]): Promise<string[]> =>
+    (await pedir('/habilidades', { habilidades })).json(),
+  comparar: async (cuerpo: object): Promise<Comparacion> => (await pedir('/comparaciones', cuerpo)).json(),
+  vistaPrevia: async (contenido: ContenidoCv, habilidades: string[]): Promise<VistaPrevia> =>
+    (await pedir('/vista-previa', { contenido, habilidades })).json(),
+  pdf: async ({ base, nombre, contenido }: CvGuardado): Promise<Archivo> => {
+    const respuesta = await pedir('/pdf', { base, nombre, contenido })
+    const archivo = /filename="([^"]+)"/.exec(respuesta.headers.get('Content-Disposition') ?? '')?.[1]
+    return { nombre: archivo ?? 'CV.pdf', datos: await respuesta.blob() }
+  },
+}
+
+function perfilDe(datos: Datos): Perfil {
+  if (!datos.perfil) throw new ErrorApi(404, 'Primero guarda tu perfil')
+  return datos.perfil
+}
+
+function buscar<T extends { id: number }>(lista: T[], id: number, falta: string): T {
+  const encontrado = lista.find((x) => x.id === id)
+  if (!encontrado) throw new ErrorApi(404, falta)
+  return encontrado
+}
+const buscarCv = (datos: Datos, id: number) => buscar(datos.cvs, id, 'No existe ese CV')
+const buscarPostulacion = (datos: Datos, id: number) =>
+  buscar(datos.postulaciones, id, 'No existe esa postulación')
+
+const ultimoBase = (datos: Datos, base: BaseCv) => datos.cvs.filter((cv) => !cv.adaptado && cv.base === base).at(-1)
+
+/** Vigente: todo lo que declara sigue en el perfil y, si es base, es el último de su tipo. */
+function estaVigente(datos: Datos, cv: CvGuardado) {
+  const { habilidades } = perfilDe(datos)
+  return (cv.adaptado || cv === ultimoBase(datos, cv.base)) && cv.cubre.every((h) => habilidades.includes(h))
+}
+
+const conVigencia = (datos: Datos, cv: CvGuardado): Cv & CvDetalle => ({ ...cv, desactualizado: !estaVigente(datos, cv) })
+
+/** Lo que el CV menciona y está en el perfil. Lo demás se avisa en la vista previa, pero no cuenta. */
+async function cubre(contenido: ContenidoCv, habilidades: string[]) {
+  const { menciona } = await motor.vistaPrevia(contenido, habilidades)
+  return menciona.filter((h) => habilidades.includes(h))
+}
+
+const oNull = (texto: string) => texto.trim() || null
+const conTexto = (lineas: string[]) => lineas.filter((l) => l.trim())
+
+/** Sin líneas en blanco y siempre en el mismo orden, para reconocer un CV idéntico. */
+const limpio = (c: ContenidoCv): ContenidoCv => ({
+  nombre: c.nombre,
+  titulo: c.titulo,
+  contacto: conTexto(c.contacto),
+  secciones: c.secciones.map((s) => ({
+    titulo: s.titulo,
+    parrafos: conTexto(s.parrafos),
+    categorias: s.categorias.map(({ nombre, texto }) => ({ nombre, texto })),
+    entradas: s.entradas.map((e) => ({ titulo: e.titulo, detalle: e.detalle, logros: conTexto(e.logros) })),
+  })),
+})
+
+function exigir(texto: string, campo: string) {
+  if (!texto.trim()) throw new ErrorApi(400, `Falta ${campo}.`)
+}
+
+function exigirEnlaceNuevo(datos: Datos, url: string | null, propia: number | null, mensaje: string) {
+  if (url && datos.postulaciones.some((p) => p.url === url && p.id !== propia)) throw new ErrorApi(409, mensaje)
+}
+
+async function aBase64(blob: Blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(''))
 }
 
 export const api = {
-  verPerfil: () => pedir<Perfil>('/perfil'),
-  guardarPerfil: (nombre: string, habilidades: string[]) =>
-    pedir<Perfil>('/perfil', 'PUT', { nombre, habilidades }),
+  verPerfil: async () => perfilDe(await leer()),
+  guardarPerfil: (nombre: string, escritas: string[]) => cambiar(async (datos) => {
+    exigir(nombre, 'tu nombre')
+    const habilidades = await motor.habilidades(escritas)
+    // Una habilidad nueva puede estar ya en un CV. Solo se suma: si se quitara lo que falta
+    // en el perfil, el CV que todavía lo menciona parecería vigente
+    await Promise.all(datos.cvs.map(async (cv) => {
+      cv.cubre = [...new Set([...cv.cubre, ...await cubre(cv.contenido, habilidades)])]
+    }))
+    datos.perfil = { nombre, habilidades }
+    return datos.perfil
+  }),
   comparar: async ({ texto, titulo }: Pick<Oferta, 'texto' | 'titulo'>) => {
-    const r = await pedir<Comparacion>('/comparaciones', 'POST', { texto, titulo })
-    // null es "ningún CV sirve"; si el campo no viene, el backend es anterior a la extensión
-    if (r.sugerencia === undefined) throw new ErrorApi(0, BACKEND_ANTIGUO)
-    return r
+    const datos = await leer()
+    const { habilidades } = perfilDe(datos)
+    const cvs = datos.cvs.filter((cv) => estaVigente(datos, cv)).map(({ id, base, cubre }) => ({ id, base, cubre }))
+    return motor.comparar({ texto, titulo, habilidades, cvs })
   },
-  guardarPostulacion: (datos: Oferta & { empresa: string }) =>
-    pedir<{ id: number }>('/postulaciones', 'POST', datos),
-  listarCvs: () => pedir<Cv[]>('/cvs'),
-  verCv: (id: number) => pedir<CvDetalle>(`/cvs/${id}`),
-  crearCv: (base: BaseCv, contenido: ContenidoCv, adaptado: boolean, nombre: string) =>
-    pedir<CvDetalle>('/cvs', 'POST', { base, contenido, adaptado, nombre }),
-  editarCv: (id: number, contenido: ContenidoCv, nombre: string) =>
-    pedir<CvDetalle>(`/cvs/${id}`, 'PUT', { contenido, nombre }),
-  vistaPrevia: (contenido: ContenidoCv) => 
-    pedir<{ html: string; menciona: string[]; fueraDelPerfil: string[] }>('/cvs/vista-previa', 'POST', { contenido }),
-  borrarCvDesactualizados: () => pedir<{ borrados: number }>('/cvs/desactualizados', 'DELETE'),
-  listarPostulaciones: () => pedir<Postulacion[]>('/postulaciones'),
-  editarPostulacion: (id: number, cambios: { titulo: string; empresa: string; url: string }) =>
-    pedir<Postulacion>(`/postulaciones/${id}`, 'PUT', cambios),
-  enviar: (id: number, cvId: number) => {
-    const datos = new FormData()
-    datos.set('cvId', String(cvId))
-    return pedir<Postulacion>(`/postulaciones/${id}/envio`, 'POST', datos)
+  guardarPostulacion: (o: Oferta & { empresa: string }) => cambiar((datos) => {
+    exigir(o.titulo, 'el cargo')
+    const url = oNull(o.url)
+    exigirEnlaceNuevo(datos, url, null, 'Ya guardaste esta oferta')
+    const nueva: PostulacionGuardada = {
+      id: datos.siguienteId++, titulo: o.titulo, empresa: oNull(o.empresa), url, texto: o.texto,
+      estado: 'GUARDADA', enviadaEn: null, cvId: null,
+    }
+    datos.postulaciones.push(nueva)
+    return { id: nueva.id }
+  }),
+  listarCvs: async (): Promise<Cv[]> => {
+    const datos = await leer()
+    perfilDe(datos)
+    return datos.cvs.map((cv) => conVigencia(datos, cv))
   },
-  cambiarEstado: (id: number, estado: Estado) =>
-    pedir<Postulacion>(`/postulaciones/${id}/estado`, 'PATCH', { estado }),
+  verCv: async (id: number): Promise<CvDetalle> => {
+    const datos = await leer()
+    return conVigencia(datos, buscarCv(datos, id))
+  },
+  crearCv: (base: BaseCv, escrito: ContenidoCv, adaptado: boolean, nombre: string) => cambiar<CvDetalle>(async (datos) => {
+    const contenido = limpio(escrito)
+    const cubiertas = await cubre(contenido, perfilDe(datos).habilidades)
+    const ultimo = adaptado ? undefined : ultimoBase(datos, base)
+    // Volver a guardar el mismo CV no crea una copia, pero sí pone al día lo que cubre
+    if (ultimo && JSON.stringify(limpio(ultimo.contenido)) === JSON.stringify(contenido)) {
+      ultimo.cubre = cubiertas
+      return conVigencia(datos, ultimo)
+    }
+    const cv: CvGuardado = { id: datos.siguienteId++, base, adaptado, nombre: oNull(nombre), contenido, cubre: cubiertas }
+    datos.cvs.push(cv)
+    return conVigencia(datos, cv)
+  }),
+  /** Cambia el mismo CV: lo que ya se envió quedó guardado como PDF en su postulación. */
+  editarCv: (id: number, escrito: ContenidoCv, nombre: string) => cambiar<CvDetalle>(async (datos) => {
+    const cv = buscarCv(datos, id)
+    cv.contenido = limpio(escrito)
+    cv.cubre = await cubre(cv.contenido, perfilDe(datos).habilidades)
+    cv.nombre = oNull(nombre)
+    return conVigencia(datos, cv)
+  }),
+  vistaPrevia: async (contenido: ContenidoCv) =>
+    motor.vistaPrevia(contenido, (await leer()).perfil?.habilidades ?? []),
+  /** Los que se enviaron a una empresa se conservan: son parte del historial. */
+  borrarCvDesactualizados: () => cambiar((datos) => {
+    const enUso = new Set(datos.postulaciones.map((p) => p.cvId))
+    const quedan = datos.cvs.filter((cv) => enUso.has(cv.id) || estaVigente(datos, cv))
+    const borrados = datos.cvs.length - quedan.length
+    datos.cvs = quedan
+    return { borrados }
+  }),
+  listarPostulaciones: async (): Promise<Postulacion[]> => (await leer()).postulaciones,
+  editarPostulacion: (id: number, c: { titulo: string; empresa: string; url: string }) => cambiar((datos) => {
+    const p = buscarPostulacion(datos, id)
+    exigir(c.titulo, 'el cargo')
+    const url = oNull(c.url)
+    exigirEnlaceNuevo(datos, url, id, 'Otra postulación ya tiene ese enlace')
+    Object.assign(p, { titulo: c.titulo, empresa: oNull(c.empresa), url })
+  }),
+  /** Guarda el PDF exacto que recibió la empresa: editar el CV después no lo cambia. */
+  enviar: (id: number, cvId: number) => cambiar(async (datos) => {
+    const p = buscarPostulacion(datos, id)
+    if (p.estado !== 'GUARDADA') throw new ErrorApi(409, 'La postulación ya fue enviada')
+    const pdf = await motor.pdf(buscarCv(datos, cvId))
+    await guardarPdf(id, { nombre: pdf.nombre, base64: await aBase64(pdf.datos) })
+    Object.assign(p, { estado: 'ENVIADA', cvId, enviadaEn: new Date().toISOString() })
+  }),
+  cambiarEstado: (id: number, estado: Estado) => cambiar((datos) => {
+    const p = buscarPostulacion(datos, id)
+    if (p.estado === 'GUARDADA') throw new ErrorApi(409, 'Primero registra el envío')
+    if (estado === 'GUARDADA') throw new ErrorApi(409, 'Una postulación enviada no vuelve a guardada')
+    p.estado = estado
+  }),
+  pdfDeCv: async (id: number) => motor.pdf(buscarCv(await leer(), id)),
+  pdfEnviado: async (id: number): Promise<Archivo> => {
+    const pdf = await leerPdf(id)
+    if (!pdf) throw new ErrorApi(404, 'Todavía no se ha enviado')
+    const bytes = Uint8Array.from(atob(pdf.base64), (c) => c.charCodeAt(0))
+    return { nombre: pdf.nombre, datos: new Blob([bytes], { type: 'application/pdf' }) }
+  },
 }
 
 /** El editor vive en otra pestaña: avisa al panel para que vuelva a pedir los datos. */

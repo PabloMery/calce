@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
-  api, avisarCambio, BASES, etiquetaBase, mensajeDe, nombreCv, urlPdfCv, type BaseCv, type ContenidoCv, type Oferta,
+  api, avisarCambio, BASES, etiquetaBase, mensajeDe, nombreCv, type BaseCv, type ContenidoCv, type Oferta,
   type Seccion,
 } from '../api'
+import { Descargar } from '../Descargar'
 import { Bloques } from './Bloques'
 import { estaVacia, NUEVO, PISTAS_CONTACTO, seccion, tipoDeEntrada } from './contenido'
 import { Requisitos } from './Requisitos'
 import { VistaPrevia } from './VistaPrevia'
 
-const LARGO_NOMBRE = 80 // el mismo límite de la API
+const LARGO_NOMBRE = 80 // el mismo límite del motor
 
 /** Crea un CV (sin id), edita uno guardado o, con "adaptar", parte de una copia para la oferta abierta. */
 export function Editor({ id: idInicial, adaptar = false }: { id: number | null; adaptar?: boolean }) {
@@ -168,9 +169,9 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
                   onClick={() => { setContenido(quitado); setQuitado(null) }}>Deshacer</button>
               )}
               {id !== null && (
-                <a href={urlPdfCv(id)} target="_blank" rel="noreferrer">
+                <Descargar pedir={() => api.pdfDeCv(id)}>
                   {hayCambios ? 'Ver PDF de lo último guardado' : 'Ver PDF'}
-                </a>
+                </Descargar>
               )}
               <a className="ir-a-vista" href="#vista">Ir a la vista previa</a>
               <span role="status">{aviso || (hayCambios ? 'Tienes cambios sin guardar.' : '')}</span>
@@ -281,7 +282,7 @@ function Contacto({ datos, alCambiar, alQuitar }: {
   )
 }
 
-/** Una lista de textos como líneas: se ordena y se borra escribiendo. El backend quita las vacías. */
+/** Una lista de textos como líneas: se ordena y se borra escribiendo. Al guardar se quitan las vacías. */
 function Lineas({ etiqueta, ayuda, valor, alCambiar }: {
   etiqueta: string; ayuda: string; valor: string[]; alCambiar: (valor: string[]) => void
 }) {

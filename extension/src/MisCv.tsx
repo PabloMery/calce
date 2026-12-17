@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { api, mensajeDe, nombreCv, urlPdfCv, type Cv, type Postulacion } from './api'
+import { api, mensajeDe, nombreCv, type Cv, type Postulacion } from './api'
+import { Descargar } from './Descargar'
 
 export function MisCv({ cvs, postulaciones, sugerido, alBorrar }: {
   cvs: Cv[]; postulaciones: Postulacion[]; sugerido: number | null; alBorrar: () => void
@@ -7,7 +8,7 @@ export function MisCv({ cvs, postulaciones, sugerido, alBorrar }: {
   const vigentes = cvs.filter((cv) => !cv.desactualizado && !cv.adaptado)
   const adaptados = cvs.filter((cv) => !cv.desactualizado && cv.adaptado)
   const anteriores = cvs.filter((cv) => cv.desactualizado)
-  // el backend aplica la misma regla: un CV enviado es parte del historial
+  // api aplica la misma regla: un CV enviado es parte del historial
   const enUso = new Set(postulaciones.map((p) => p.cvId))
   const borrables = anteriores.filter((cv) => !enUso.has(cv.id)).length
   const nuevo = <p className="fila"><a className="boton" href="editor.html" target="_blank" rel="noreferrer">Nuevo CV</a></p>
@@ -68,7 +69,7 @@ function Borrar({ cantidad, alBorrar }: { cantidad: number; alBorrar: () => void
   }
   return (
     <div className="confirmar">
-      <p>¿Borrar {cantidad} CV de la base de datos? No se puede deshacer.</p>
+      <p>¿Borrar {cantidad} CV? No se puede deshacer.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="fila">
         <button className="peligro" disabled={borrando} onClick={borrar}>Sí, borrar</button>
@@ -90,7 +91,7 @@ function Lista({ cvs, sugerido }: { cvs: Cv[]; sugerido: number | null }) {
             <span className="fila">
               <a href={`editor.html?cv=${cv.id}`} target="_blank" rel="noreferrer"
                 aria-label={`Editar ${nombreCv(cv)}`}>Editar</a>
-              <a href={urlPdfCv(cv.id)} target="_blank" rel="noreferrer">Ver PDF</a>
+              <Descargar pedir={() => api.pdfDeCv(cv.id)}>Ver PDF</Descargar>
             </span>
           </div>
           {cv.id === sugerido && <p className="destacado">El más cercano a esta oferta</p>}
