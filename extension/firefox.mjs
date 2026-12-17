@@ -18,7 +18,8 @@ manifest.browser_specific_settings = {
   gecko: {
     id: 'calce@pablomery',
     strict_min_version: '128.0',
-    data_collection_permissions: { required: ['none'] },
+    // el CV y el texto de la oferta salen del navegador hacia el backend, aunque no los guarde
+    data_collection_permissions: { required: ['personallyIdentifyingInfo', 'websiteContent'] },
   },
 }
 writeFileSync('dist-firefox/manifest.json', JSON.stringify(manifest, null, 2))
