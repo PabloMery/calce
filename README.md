@@ -73,6 +73,12 @@ Restaurar **reemplaza** los datos actuales por los del respaldo:
 | GET `/api/postulaciones/{id}/pdf` | Descarga el PDF que se envió |
 | PUT `/api/postulaciones/{id}` | Corrige el cargo, la empresa y el enlace |
 | PATCH `/api/postulaciones/{id}/estado` | ENTREVISTA, RECHAZADA o ACEPTADA |
+| POST `/api/motor/habilidades` | Lleva las habilidades a los nombres del catálogo |
+| POST `/api/motor/comparaciones` | Compara con el perfil y los CV que vienen en la petición |
+| POST `/api/motor/vista-previa` | Muestra un CV y lo que menciona fuera del perfil |
+| POST `/api/motor/pdf` | Crea el PDF de un CV |
+
+Las rutas `/api/motor` no usan la base de datos ni guardan lo que reciben: son las que se publicarán en la nube cuando los datos vivan en el navegador. La extensión todavía no las usa.
 
 ## Límites actuales
 - El backend rechaza las peticiones hechas por sitios web, pero no tiene usuarios ni contraseñas: cualquier programa de tu equipo puede usarlo.

@@ -1,9 +1,6 @@
 package cl.calce.servicio;
 
 import cl.calce.api.Dtos.*;
-import cl.calce.comparacion.Cargo;
-import cl.calce.comparacion.Comparador;
-import cl.calce.comparacion.ExtractorRequisitos;
 import cl.calce.modelo.*;
 import cl.calce.repositorio.*;
 import java.time.Instant;
@@ -12,7 +9,6 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,16 +18,15 @@ import org.springframework.web.server.ResponseStatusException;
 @Transactional
 public class CalceService {
 
-    private final ExtractorRequisitos extractor = new ExtractorRequisitos();
-    private final Comparador comparador = new Comparador();
-
+    private final Motor motor;
     private final PerfilRepository perfiles;
     private final OfertaRepository ofertas;
     private final CvRepository cvs;
     private final PostulacionRepository postulaciones;
 
-    public CalceService(PerfilRepository perfiles, OfertaRepository ofertas,
+    public CalceService(Motor motor, PerfilRepository perfiles, OfertaRepository ofertas,
                         CvRepository cvs, PostulacionRepository postulaciones) {
+        this.motor = motor;
         this.perfiles = perfiles;
         this.ofertas = ofertas;
         this.cvs = cvs;
@@ -40,7 +35,7 @@ public class CalceService {
 
     /** Por ahora hay un solo perfil: el tuyo. */
     public PerfilSalida guardarPerfil(PerfilEntrada entrada) {
-        Set<String> habilidades = extractor.normalizar(entrada.habilidades());
+        Set<String> habilidades = motor.normalizar(entrada.habilidades());
         Perfil perfil = perfiles.findFirstByOrderByIdAsc().orElse(null);
         if (perfil == null) {
             perfil = perfiles.save(new Perfil(entrada.nombre(), habilidades));
@@ -50,8 +45,7 @@ public class CalceService {
             // Una habilidad nueva puede estar ya en un CV. Solo se suma: si se quitara lo que falta
             // en el perfil, el CV que todavía lo menciona parecería vigente
             for (Cv cv : cvs.findByPerfilIdOrderById(perfil.getId())) {
-                Set<String> cubre = mencionadas(cv.getContenido(), habilidades);
-                cubre.retainAll(habilidades); // lo que no está en el perfil se avisa al editar
+                Set<String> cubre = motor.cubre(cv.getContenido(), habilidades);
                 cubre.addAll(cv.getCubre());
                 cv.editar(cv.getContenido(), cubre);
             }
@@ -67,13 +61,8 @@ public class CalceService {
     @Transactional(readOnly = true)
     public Comparacion comparar(String titulo, String texto) {
         Perfil perfil = perfilActual();
-        Set<String> requisitos = extractor.extraer(texto, perfil.getHabilidades());
-        Cargo cargo = Cargo.de(titulo, texto);
-        var guardados = vigentes(perfil).stream()
-                .map(cv -> new Comparador.CvGuardado(cv.getId(), cv.getCubre(), cargo.afinidad(cv.getBase())))
-                .toList();
-        var r = comparador.comparar(requisitos, perfil.getHabilidades(), guardados);
-        return new Comparacion(requisitos, r.cumples(), r.teFalta(), r.sugerencia().orElse(null));
+        return motor.comparar(titulo, texto, perfil.getHabilidades(), vigentes(perfil).stream()
+                .map(cv -> new CvResumen(cv.getId(), cv.getBase(), cv.getCubre())).toList());
     }
 
     public CvDetalle guardarCv(CvEntrada entrada) {
@@ -107,23 +96,12 @@ public class CalceService {
     /** Cómo se vería un CV y qué habilidades menciona, sin guardarlo. */
     @Transactional(readOnly = true)
     public VistaPrevia vistaPrevia(ContenidoCv contenido) {
-        Set<String> propias = misHabilidades();
-        Set<String> menciona = mencionadas(contenido, propias);
-        Set<String> fueraDelPerfil = new TreeSet<>(menciona);
-        fueraDelPerfil.removeAll(propias);
-        return new VistaPrevia(PlantillaCv.html(contenido), menciona, fueraDelPerfil);
+        return motor.vistaPrevia(contenido, misHabilidades());
     }
 
-    private Set<String> mencionadas(ContenidoCv contenido, Set<String> propias) {
-        return extractor.extraer(PlantillaCv.textoPlano(contenido), propias);
-    }
-
-    /** Lo que el CV menciona y está en el perfil. Lo demás se avisa en la vista previa, pero no cuenta. */
     private Set<String> cubre(ContenidoCv contenido, Perfil perfil) {
         PlantillaCv.html(contenido); // falla ahora, no al descargar
-        Set<String> cubre = mencionadas(contenido, perfil.getHabilidades());
-        cubre.retainAll(perfil.getHabilidades());
-        return cubre;
+        return motor.cubre(contenido, perfil.getHabilidades());
     }
 
     @Transactional(readOnly = true)
@@ -150,7 +128,7 @@ public class CalceService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya guardaste esta oferta");
         }
         Oferta oferta = ofertas.save(new Oferta(e.titulo(), e.empresa(), url, e.texto(),
-                extractor.extraer(e.texto(), misHabilidades())));
+                motor.requisitos(e.texto(), misHabilidades())));
         return salida(postulaciones.save(new Postulacion(oferta)));
     }
 

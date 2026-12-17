@@ -4,10 +4,12 @@ import cl.calce.comparacion.Comparador.Sugerencia;
 import cl.calce.modelo.BaseCv;
 import cl.calce.modelo.ContenidoCv;
 import cl.calce.modelo.Estado;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 
 /** Lo que entra y sale de la API. Las entidades no se exponen directamente. */
@@ -41,6 +43,18 @@ public final class Dtos {
 
     public record CvDetalle(Long id, BaseCv base, boolean adaptado, String nombre, ContenidoCv contenido,
                             boolean desactualizado) { }
+
+    /** Lo que hace falta de un CV para sugerirlo: su contenido no viaja. */
+    public record CvResumen(@NotNull Long id, @NotNull BaseCv base, @NotNull Set<@NotNull String> cubre) { }
+
+    public record Habilidades(@NotNull Set<@NotNull String> habilidades) { }
+
+    public record ParaComparar(@NotBlank String texto, String titulo, @NotNull Set<@NotNull String> habilidades,
+                               @NotNull List<@NotNull @Valid CvResumen> cvs) { }
+
+    public record ParaVistaPrevia(@NotNull ContenidoCv contenido, @NotNull Set<@NotNull String> habilidades) { }
+
+    public record ParaPdf(@NotNull BaseCv base, @Size(max = 80) String nombre, @NotNull ContenidoCv contenido) { }
 
     public record CvBorrados(int borrados) { }
 
