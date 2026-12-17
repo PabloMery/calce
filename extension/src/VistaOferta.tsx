@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, ErrorApi, mensajeDe, nombreCv, urlPdfCv, type Comparacion, type Cv, type Oferta } from './api'
+import { api, ErrorApi, mensajeDe, nombreCv, type Comparacion, type Cv, type Oferta } from './api'
 import { Calce } from './Calce'
+import { Descargar } from './Descargar'
 
 /** Para páginas que no dejan seleccionar, PDF o correos. Panel escucha el cambio en storage. */
 export function PegarOferta() {
@@ -96,7 +97,7 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
             <a className="boton" href={`editor.html?cv=${cv.id}&adaptar=1`} target="_blank" rel="noreferrer">
               Adaptar a esta oferta
             </a>
-            <a href={urlPdfCv(cv.id)} target="_blank" rel="noreferrer">Ver PDF</a>
+            <Descargar pedir={() => api.pdfDeCv(cv.id)}>Ver PDF</Descargar>
           </p>
         </div>
       )}

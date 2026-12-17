@@ -146,6 +146,8 @@ button:disabled { opacity: .5; cursor: default; filter: none; }
 .secundario { color: var(--texto); background: transparent; border-color: var(--borde); }
 .peligro { color: var(--error); background: transparent; border-color: var(--error); }
 .confirmar { display: grid; gap: 8px; }
+.recordatorio { margin-bottom: 14px; }
+.respaldo .fila { margin-top: 10px; }
 .agregar { display: flex; gap: 6px; margin-top: -7px; }
 .habilidades { display: flex; flex-wrap: wrap; gap: 5px; }
 .habilidades button {

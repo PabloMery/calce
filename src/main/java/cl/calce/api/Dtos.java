@@ -70,6 +70,13 @@ public final class Dtos {
     public record PostulacionSalida(Long id, String titulo, String empresa, String url,
                                     Estado estado, Instant enviadaEn, Long cvId) { }
 
+    /** credencial: el "id_token" que Google entrega a la extensión. */
+    public record Credencial(@NotBlank @Size(max = 4096) String credencial) { }
+
+    public record Canje(@NotBlank @Size(max = 4096) String credencial, @NotBlank @Size(max = 60) String codigo) { }
+
+    public record CuentaSalida(String correo, boolean completo) { }
+
     public record Archivo(String nombre, byte[] datos) { }
 
     public record CambioEstado(@NotNull Estado estado) { }

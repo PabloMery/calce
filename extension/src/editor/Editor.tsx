@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
-  api, avisarCambio, BASES, etiquetaBase, mensajeDe, nombreCv, urlPdfCv, type BaseCv, type ContenidoCv, type Oferta,
+  alCambiarEnOtraPestana, api, avisarCambio, BASES, etiquetaBase, mensajeDe, nombreCv, type BaseCv, type ContenidoCv, type Oferta,
   type Seccion,
 } from '../api'
+import { Descargar } from '../Descargar'
 import { Bloques } from './Bloques'
 import { estaVacia, NUEVO, PISTAS_CONTACTO, seccion, tipoDeEntrada } from './contenido'
 import { Requisitos } from './Requisitos'
 import { VistaPrevia } from './VistaPrevia'
 
-const LARGO_NOMBRE = 80 // el mismo límite de la API
+const LARGO_NOMBRE = 80 // el mismo límite del motor
 
 /** Crea un CV (sin id), edita uno guardado o, con "adaptar", parte de una copia para la oferta abierta. */
 export function Editor({ id: idInicial, adaptar = false }: { id: number | null; adaptar?: boolean }) {
@@ -26,6 +27,7 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
   const [guardando, setGuardando] = useState(false)
   const [aviso, setAviso] = useState('')
   const [error, setError] = useState('')
+  const [sinCupo, setSinCupo] = useState<number | null>(null) // el límite alcanzado, antes de empezar a escribir
   const botonDeshacer = useRef<HTMLButtonElement>(null)
   const hayCambios = contenido !== guardado || nombre !== nombreGuardado
 
@@ -58,6 +60,15 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
       const sugerido = (abierta?.titulo ?? '').slice(0, LARGO_NOMBRE)
       setOferta(abierta); setNombre(sugerido); setNombreGuardado(sugerido)
     })
+  }, [adaptar])
+
+  useEffect(() => {
+    if (!adaptar) return
+    const revisar = () => {
+      api.verPlan().then((p) => setSinCupo(!p.completo && p.adaptados >= p.limite ? p.limite : null)).catch(() => {})
+    }
+    revisar()
+    return alCambiarEnOtraPestana(revisar) // canjear un código en el panel lo habilita aquí
   }, [adaptar])
 
   useEffect(() => {
@@ -112,6 +123,10 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
       <div className="columnas">
         <form onSubmit={guardar}>
           {oferta && <Requisitos oferta={oferta} menciona={menciona} />}
+          {sinCupo !== null && id === null && (
+            <p className="error" role="alert">Ya tienes {sinCupo} CV adaptados, el máximo del plan gratuito. Para
+              guardar este, canjea un código en el panel, pestaña Perfil. También puedes editar uno que ya tengas.</p>
+          )}
           {adaptar && id === null && (
             <p className="detalle">Es una copia: tu CV original no cambia.</p>
           )}
@@ -162,15 +177,15 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
                 Puedes guardarlo igual, pero no cuenta al sugerir un CV.</p>
             )}
             <div className="fila">
-              <button disabled={guardando || (id !== null && !hayCambios)}>Guardar CV</button>
+              <button disabled={guardando || (id === null ? sinCupo !== null : !hayCambios)}>Guardar CV</button>
               {quitado && (
                 <button type="button" className="secundario" ref={botonDeshacer}
                   onClick={() => { setContenido(quitado); setQuitado(null) }}>Deshacer</button>
               )}
               {id !== null && (
-                <a href={urlPdfCv(id)} target="_blank" rel="noreferrer">
+                <Descargar pedir={() => api.pdfDeCv(id)}>
                   {hayCambios ? 'Ver PDF de lo último guardado' : 'Ver PDF'}
-                </a>
+                </Descargar>
               )}
               <a className="ir-a-vista" href="#vista">Ir a la vista previa</a>
               <span role="status">{aviso || (hayCambios ? 'Tienes cambios sin guardar.' : '')}</span>
@@ -281,7 +296,7 @@ function Contacto({ datos, alCambiar, alQuitar }: {
   )
 }
 
-/** Una lista de textos como líneas: se ordena y se borra escribiendo. El backend quita las vacías. */
+/** Una lista de textos como líneas: se ordena y se borra escribiendo. Al guardar se quitan las vacías. */
 function Lineas({ etiqueta, ayuda, valor, alCambiar }: {
   etiqueta: string; ayuda: string; valor: string[]; alCambiar: (valor: string[]) => void
 }) {

@@ -12,6 +12,8 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # el esquema lo maneja Flyway
+calce:
+  google-client-id: ${GOOGLE_CLIENT_ID:}   # vacío: no se pueden canjear códigos, lo demás funciona
 server:
   address: 127.0.0.1       # todavía no hay autenticación
   port: 8080

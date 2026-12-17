@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
-import { alCambiarEnOtraPestana, api, ErrorApi, mensajeDe, type Cv, type Oferta, type Postulacion } from './api'
+import { alCambiarEnOtraPestana, api, avisarCambio, ErrorApi, mensajeDe, type Cv, type Oferta, type Postulacion } from './api'
+import { MiPlan } from './MiPlan'
 import { MiPerfil } from './MiPerfil'
 import { MisCv } from './MisCv'
 import { MisPostulaciones } from './MisPostulaciones'
+import { Respaldo } from './Respaldo'
+import { estadoRespaldo } from './copia'
 import { PegarOferta, VistaOferta } from './VistaOferta'
 
 const PESTANAS = [
@@ -19,8 +22,9 @@ export function Panel() {
   const [sugerido, setSugerido] = useState<number | null>(null)
   const [cvs, setCvs] = useState<Cv[]>([])
   const [postulaciones, setPostulaciones] = useState<Postulacion[]>([])
+  const [respaldo, setRespaldo] = useState<{ ultimo: string | null; haceFalta: boolean }>({ ultimo: null, haceFalta: false })
   const [error, setError] = useState('')
-  // al cambiar, se vuelve a pedir todo lo que depende del backend
+  // al cambiar, se vuelve a pedir todo lo guardado
   const [version, setVersion] = useState(0)
   const recargar = useCallback(() => setVersion((v) => v + 1), [])
 
@@ -39,6 +43,7 @@ export function Panel() {
 
   useEffect(() => {
     let vigente = true
+    estadoRespaldo().then((r) => { if (vigente) setRespaldo(r) }).catch(() => { /* abajo se muestra el motivo */ })
     Promise.all([api.listarCvs(), api.listarPostulaciones()])
       .then(([c, p]) => {
         if (!vigente) return
@@ -47,7 +52,7 @@ export function Panel() {
       .catch((e) => {
         if (!vigente) return
         setError(e instanceof ErrorApi && e.status === 404
-          ? 'Guarda tu perfil para empezar a comparar ofertas.' : mensajeDe(e))
+          ? 'Guarda tu perfil para empezar a comparar ofertas, o importa un respaldo en la pestaña Perfil.' : mensajeDe(e))
       })
     return () => { vigente = false }
   }, [version])
@@ -70,7 +75,11 @@ export function Panel() {
     cv: <MisCv cvs={cvs} postulaciones={postulaciones} sugerido={sugerido} alBorrar={recargar} />,
     postulaciones: <MisPostulaciones postulaciones={postulaciones} cvs={cvs} sugerido={sugerido}
       alCambiar={recargar} />,
-    perfil: <MiPerfil version={version} alGuardar={recargar} />,
+    perfil: <>
+      <MiPerfil version={version} alGuardar={recargar} />
+      <MiPlan version={version} alCambiar={() => { recargar(); avisarCambio() }} />
+      <Respaldo ultimo={respaldo.ultimo} cvs={cvs.length} postulaciones={postulaciones.length} alCambiar={recargar} />
+    </>,
   }
 
   return (
@@ -90,6 +99,11 @@ export function Panel() {
             <p>{error}</p>
             <button className="secundario" onClick={recargar}>Reintentar</button>
           </div>
+        )}
+        {respaldo.haceFalta && pestana !== 'perfil' && (
+          <p className="detalle recordatorio">⚠ Tus datos solo están en este navegador.{' '}
+            <button className="enlace" onClick={() => setPestana('perfil')}>Guardar un respaldo</button>
+          </p>
         )}
         {/* se ocultan en vez de desmontarse para no perder lo que estés escribiendo */}
         {PESTANAS.map(({ id }) => (

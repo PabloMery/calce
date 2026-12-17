@@ -23,6 +23,7 @@ services:
         condition: service_healthy
     environment:
       DB_URL: jdbc:postgresql://db:5432/calce
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       SERVER_ADDRESS: 0.0.0.0 # dentro del contenedor; hacia afuera manda la línea de "ports"
     ports:
       - "127.0.0.1:8080:8080" # no quitar 127.0.0.1: todavía no hay autenticación

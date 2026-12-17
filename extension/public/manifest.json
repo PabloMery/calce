@@ -5,7 +5,7 @@
   "description": "Conócete y arma tu CV: compara ofertas con tu perfil, elige el CV que calza y sigue tus postulaciones.",
   "icons": { "16": "icono-16.png", "32": "icono-32.png", "48": "icono-48.png", "128": "icono-128.png" },
   "minimum_chrome_version": "116",
-  "permissions": ["contextMenus", "sidePanel", "storage"],
+  "permissions": ["contextMenus", "sidePanel", "storage", "identity"],
   "host_permissions": ["http://127.0.0.1:8080/*"],
   "background": { "service_worker": "background.js", "type": "module" },
   "side_panel": { "default_path": "panel.html" },

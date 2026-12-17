@@ -3,9 +3,14 @@ package cl.calce.api;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import cl.calce.servicio.CuentaService;
+import cl.calce.servicio.IdentidadGoogle;
+import cl.calce.servicio.IdentidadGoogle.Persona;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -34,6 +40,8 @@ class ApiTest {
 
     @Autowired WebApplicationContext contexto;
     @Autowired SoloLocal soloLocal;
+    @Autowired CuentaService cuentas;
+    @MockitoBean IdentidadGoogle google;
     MockMvc mvc;
 
     @BeforeEach
@@ -332,6 +340,35 @@ class ApiTest {
         json("/api/cvs", "{\"base\": \"QA\", \"contenido\": {\"nombre\": \"Ana\", \"secciones\": \"texto\"}}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value(containsString("formato")));
+    }
+
+    @Test
+    void unCodigoDaElPlanCompletoAUnaSolaCuenta() throws Exception {
+        when(google.verificar("ana")).thenReturn(new Persona("1", "ana@ejemplo.cl"));
+        when(google.verificar("luis")).thenReturn(new Persona("2", "luis@ejemplo.cl"));
+        List<String> codigos = cuentas.crearCodigos(2);
+
+        cuenta("ana").andExpect(jsonPath("$.completo").value(false));
+        canjear("ana", "CALCE-00000-00000-00000-00000").andExpect(status().isConflict());
+        canjear("ana", codigos.get(0).toLowerCase().replace("-", " "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.correo").value("ana@ejemplo.cl"))
+                .andExpect(jsonPath("$.completo").value(true));
+        cuenta("ana").andExpect(jsonPath("$.completo").value(true)); // en otro navegador
+
+        canjear("luis", codigos.get(0)).andExpect(status().isConflict());
+        cuenta("luis").andExpect(jsonPath("$.completo").value(false));
+        canjear("ana", codigos.get(1)).andExpect(status().isOk()); // ya tenía el plan: no lo gasta
+        canjear("luis", codigos.get(1)).andExpect(status().isOk());
+    }
+
+    private ResultActions cuenta(String credencial) throws Exception {
+        return json("/api/cuenta", "{\"credencial\": \"" + credencial + "\"}").andExpect(status().isOk());
+    }
+
+    private ResultActions canjear(String credencial, String codigo) throws Exception {
+        return json("/api/cuenta/canje",
+                "{\"credencial\": \"" + credencial + "\", \"codigo\": \"" + codigo + "\"}");
     }
 
     private ResultActions editarCv(Number id, String titulo) throws Exception {

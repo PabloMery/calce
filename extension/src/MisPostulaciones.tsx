@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { api, enlaceSeguro, etiquetaEstado, mensajeDe, nombreCv, urlPdfEnviado, type Cv, type Estado, type Postulacion } from './api'
+import { api, enlaceSeguro, etiquetaEstado, mensajeDe, nombreCv, type Cv, type Estado, type Postulacion } from './api'
+import { Descargar } from './Descargar'
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })
 
@@ -128,7 +129,7 @@ function Avance({ p, alCambiar }: { p: Postulacion; alCambiar: (e: Estado) => vo
         <option value="RECHAZADA">{etiquetaEstado('RECHAZADA')}</option>
         <option value="ACEPTADA">{etiquetaEstado('ACEPTADA')}</option>
       </select>
-      <a href={urlPdfEnviado(p.id)} target="_blank" rel="noreferrer">PDF enviado</a>
+      <Descargar pedir={() => api.pdfEnviado(p.id)}>PDF enviado</Descargar>
     </div>
   )
 }
