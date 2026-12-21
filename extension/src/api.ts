@@ -67,9 +67,25 @@ export interface Archivo { nombre: string; datos: Blob }
 export interface VistaPrevia { html: string; menciona: string[]; fueraDelPerfil: string[] }
 
 export class ErrorApi extends Error {
-  constructor(public readonly status: number, mensaje: string) {
+  /** `espera`: segundos que faltan para poder reintentar (solo con 429). */
+  constructor(public readonly status: number, mensaje: string, public readonly espera?: number) {
     super(mensaje)
   }
+}
+
+/** Lo que el motor informa de su límite de peticiones por minuto; `reinicio` va en segundos. */
+export interface Ritmo { limite: number; restantes: number; reinicio: number }
+
+let ultimoRitmo: Ritmo | null = null
+/** Último ritmo leído de las respuestas del motor, o null si aún no llegó (o el backend es anterior). */
+export const ritmo = () => ultimoRitmo
+
+function leerRitmo(r: Response) {
+  const [limite, restantes, reinicio] = ['Limit', 'Remaining', 'Reset'].map((n) => {
+    const v = r.headers.get('RateLimit-' + n)
+    return v === null || v.trim() === '' ? NaN : Number(v)
+  })
+  if ([limite, restantes, reinicio].every(Number.isFinite)) ultimoRitmo = { limite, restantes, reinicio }
 }
 
 export const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'Algo salió mal.')
@@ -91,6 +107,12 @@ async function pedir(ruta: string, cuerpo: unknown): Promise<Response> {
     })
   } catch {
     throw new ErrorApi(0, SIN_CONEXION)
+  }
+  leerRitmo(respuesta)
+  if (respuesta.status === 429) {
+    const reintento = Number(respuesta.headers.get('Retry-After'))
+    const espera = Number.isFinite(reintento) && reintento > 0 ? Math.ceil(reintento) : 60
+    throw new ErrorApi(429, `Calce recibió muchas peticiones seguidas desde tu conexión. Se reinicia en ${espera} s; lo que escribiste no se pierde.`, espera)
   }
   if (respuesta.status === 404) throw new ErrorApi(0, BACKEND_ANTIGUO) // no conoce estas rutas
   if (!respuesta.ok) {

@@ -1,6 +1,7 @@
 package cl.calce.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -46,6 +47,27 @@ class LimitesTest {
         assertEquals(429, respuesta.getStatus());
         assertEquals("50", respuesta.getHeader("Retry-After")); // faltan 50 s para el próximo minuto
         assertEquals(200, estado(filtro, desde("10.0.0.2")));
+    }
+
+    @Test
+    void losEncabezadosRateLimitBajanDeUnoEnUnoYElDetalleDel429DiceElTope() throws Exception {
+        var filtro = filtro(2, false, Clock.fixed(INICIO, ZoneOffset.UTC));
+        var primera = new MockHttpServletResponse();
+        filtro.doFilter(desde("10.0.0.1"), primera, new MockFilterChain());
+        var segunda = new MockHttpServletResponse();
+        filtro.doFilter(desde("10.0.0.1"), segunda, new MockFilterChain());
+        var tercera = new MockHttpServletResponse();
+        filtro.doFilter(desde("10.0.0.1"), tercera, new MockFilterChain());
+
+        assertEquals("2", primera.getHeader("RateLimit-Limit"));
+        assertEquals("1", primera.getHeader("RateLimit-Remaining"));
+        assertEquals("50", primera.getHeader("RateLimit-Reset"));
+        assertEquals("0", segunda.getHeader("RateLimit-Remaining"));
+        assertEquals(429, tercera.getStatus());
+        assertEquals("0", tercera.getHeader("RateLimit-Remaining")); // nunca negativo
+        assertEquals(tercera.getHeader("Retry-After"), tercera.getHeader("RateLimit-Reset"));
+        assertTrue(tercera.getContentAsString().contains(
+                "Llegaste al máximo de 2 peticiones por minuto. El contador se reinicia en 50 s."));
     }
 
     @Test
