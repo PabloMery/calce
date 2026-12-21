@@ -38,6 +38,7 @@ class ApiTest {
 
     @Autowired WebApplicationContext contexto;
     @Autowired SoloLocal soloLocal;
+    @Autowired Limites limites;
     @Autowired CuentaService cuentas;
     @Autowired JdbcClient jdbc;
     @MockitoBean IdentidadGoogle google;
@@ -45,7 +46,7 @@ class ApiTest {
 
     @BeforeEach
     void preparar() {
-        mvc = MockMvcBuilders.webAppContextSetup(contexto).addFilters(soloLocal).build();
+        mvc = MockMvcBuilders.webAppContextSetup(contexto).addFilters(soloLocal, limites).build();
     }
 
     @Test
@@ -59,6 +60,12 @@ class ApiTest {
         motor("http://127.0.0.1:8080/api/motor/habilidades", "null", cuerpo).andExpect(status().isForbidden());
         motor("http://127.0.0.1:8080/api/motor/habilidades", "moz-extension://abc", cuerpo)
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void losLimitesEstanRegistradosEnLaApp() throws Exception {
+        mvc.perform(post("/api/motor/habilidades").contentType(MediaType.APPLICATION_JSON)
+                .content(new byte[1_048_577])).andExpect(status().isPayloadTooLarge());
     }
 
     @Test

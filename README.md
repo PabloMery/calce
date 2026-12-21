@@ -87,6 +87,7 @@ Para que se puedan canjear, una sola vez:
 3. Pon el identificador del cliente (no es secreto) en `.env` como `GOOGLE_CLIENT_ID=…` y en `extension/.env.local` como `VITE_GOOGLE_CLIENT_ID=…`; luego vuelve a compilar ambos.
 
 ## Límites actuales
+- El backend acepta hasta 300 peticiones por minuto por IP (429) y cuerpos de hasta 1 MB (413). Se ajustan con `calce.limite-por-minuto` y `calce.cuerpo-maximo`; en la nube, `calce.solo-local=false` y `calce.detras-de-proxy=true`.
 - El límite del plan gratuito se controla en la extensión, donde están los CV: quien la modifique puede saltárselo.
 - Los datos no se sincronizan entre navegadores: se llevan con un respaldo. El archivo no está cifrado e incluye los datos de contacto.
 - Un complemento temporal de Firefox puede perder sus datos al cerrar el navegador: no sirve para el uso diario.
