@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { api, ErrorApi, type ContenidoCv } from '../api'
 import { EJEMPLO, tipoDeEntrada } from './contenido'
 import { Editor } from './Editor'
+
+// la vista previa espera 1 s sin escribir: el 1 s por defecto de Testing Library no alcanza
+configure({ asyncUtilTimeout: 3000 })
 
 const contenido: ContenidoCv = {
   nombre: 'Ana', titulo: 'Dev', contacto: ['Santiago'],

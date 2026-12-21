@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, mensajeDe, type ContenidoCv } from '../api'
 import { EJEMPLO, estaEnBlanco } from './contenido'
 
-const ESPERA = 400 // ms sin escribir antes de pedirla
+const ESPERA = 1000 // ms sin escribir antes de pedirla: menos peticiones al motor, y sigue sintiéndose inmediata
 
 /** La dibuja el backend con la plantilla del PDF, así no hay dos diseños que mantener iguales. */
 export function VistaPrevia({ contenido, alMencionar }: {
