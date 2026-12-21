@@ -52,10 +52,16 @@ public class Limites extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest peticion, HttpServletResponse respuesta,
                                     FilterChain cadena) throws ServletException, IOException {
         long ahora = reloj.millis();
-        if (!permitir(ip(peticion), ahora / MINUTO_MS)) {
-            long segundos = Math.max(1, (MINUTO_MS - ahora % MINUTO_MS + 999) / 1000);
+        int cuenta = contar(ip(peticion), ahora / MINUTO_MS);
+        long segundos = Math.max(1, (MINUTO_MS - ahora % MINUTO_MS + 999) / 1000);
+        // se escriben antes de seguir la cadena: después la respuesta ya puede estar enviada
+        respuesta.setHeader("RateLimit-Limit", String.valueOf(maximoPorMinuto));
+        respuesta.setHeader("RateLimit-Remaining", String.valueOf(Math.max(0, maximoPorMinuto - cuenta)));
+        respuesta.setHeader("RateLimit-Reset", String.valueOf(segundos));
+        if (cuenta > maximoPorMinuto) {
             respuesta.setHeader("Retry-After", String.valueOf(segundos));
-            error(respuesta, 429, "Demasiadas peticiones", "Espera unos segundos y vuelve a intentar");
+            error(respuesta, 429, "Demasiadas peticiones", "Llegaste al máximo de " + maximoPorMinuto
+                    + " peticiones por minuto. El contador se reinicia en " + segundos + " s.");
             return;
         }
         if ("POST".equals(peticion.getMethod())) {
@@ -72,12 +78,13 @@ public class Limites extends OncePerRequestFilter {
         cadena.doFilter(peticion, respuesta);
     }
 
-    private synchronized boolean permitir(String ip, long minuto) {
+    /** Cuenta la petición y devuelve cuántas lleva esta IP en el minuto. */
+    private synchronized int contar(String ip, long minuto) {
         if (minuto != minutoActual) { // vaciar cada minuto evita que el mapa crezca sin límite
             cuentas.clear();
             minutoActual = minuto;
         }
-        return cuentas.merge(ip, 1, Integer::sum) <= maximoPorMinuto;
+        return cuentas.merge(ip, 1, Integer::sum);
     }
 
     /** Detrás del balanceador de Google solo se confía en la última IP: las anteriores las puede inventar el cliente. */

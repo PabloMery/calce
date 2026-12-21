@@ -248,6 +248,13 @@ main.editor { max-width: 1320px; }
 }
 
 .error { color: var(--error); margin-bottom: 10px; }
+/* Aviso de la vista previa: el texto va en --texto y el color solo en el ícono y el borde */
+.aviso-vista {
+  display: flex; gap: 8px; align-items: baseline; margin-bottom: 10px; padding: 8px 10px;
+  border: 1px solid var(--aviso); border-radius: 6px; background: var(--aviso-fondo); color: var(--texto);
+}
+.aviso-vista.suave { border-style: dashed; } /* el preventivo es más discreto: borde punteado */
+.aviso-vista .marca { color: var(--aviso); font-weight: 700; }
 .alerta {
   display: grid; gap: 8px; justify-items: start; margin-bottom: 14px; padding: 10px;
   border: 1px solid var(--error); border-radius: 6px;

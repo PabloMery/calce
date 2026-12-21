@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { leer } from './almacen'
-import { api, type ContenidoCv } from './api'
+import { api, ritmo, type ContenidoCv } from './api'
 import { pedirCredencial } from './google'
 import { estadoRespaldo, exportar, haceFalta, importar, leerRespaldo } from './copia'
 
@@ -241,5 +241,33 @@ describe('respaldo', () => {
     expect(haceFalta(datos, '2026-12-04T00:00:00.000Z', el(10))).toBe(false)
     expect(haceFalta(datos, '2026-12-04T00:00:00.000Z', el(12))).toBe(true)
     expect(haceFalta(datos, '2026-12-06T00:00:00.000Z', el(30))).toBe(false)
+  })
+})
+
+describe('límite de peticiones del motor', () => {
+  const encabezados = { 'RateLimit-Limit': '300', 'RateLimit-Remaining': '42', 'RateLimit-Reset': '17' }
+
+  it('lee el ritmo de los encabezados y lo conserva si el backend no los envía', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ html: '', menciona: [], fueraDelPerfil: [] }, { headers: encabezados })))
+    await api.vistaPrevia(cv('QA'))
+    expect(ritmo()).toEqual({ limite: 300, restantes: 42, reinicio: 17 })
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ html: '', menciona: [], fueraDelPerfil: [] })))
+    await api.vistaPrevia(cv('QA'))
+    expect(ritmo()).toEqual({ limite: 300, restantes: 42, reinicio: 17 })
+  })
+
+  it('con 429 lanza un error amable con los segundos de espera', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ detail: 'texto del backend' },
+      { status: 429, headers: { ...encabezados, 'RateLimit-Remaining': '0', 'Retry-After': '12' } })))
+    const error = await api.vistaPrevia(cv('QA')).catch((e) => e)
+    expect(error).toMatchObject({ status: 429, espera: 12 })
+    expect(error.message).toBe('Calce recibió muchas peticiones seguidas desde tu conexión. Se reinicia en 12 s; lo que escribiste no se pierde.')
+    expect(ritmo()?.restantes).toBe(0)
+  })
+
+  it('sin Retry-After espera 60 s', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 429 })))
+    await expect(api.vistaPrevia(cv('QA'))).rejects.toMatchObject({ status: 429, espera: 60 })
   })
 })
