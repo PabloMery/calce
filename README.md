@@ -66,6 +66,7 @@ Restaurar **reemplaza** las cuentas y los códigos actuales por los del respaldo
 | POST `/api/motor/habilidades` | Lleva las habilidades a los nombres del catálogo |
 | POST `/api/motor/comparaciones` | Compara con el perfil y los CV que vienen en la petición |
 | POST `/api/motor/vista-previa` | Muestra un CV y lo que menciona fuera del perfil |
+| POST `/api/motor/importar` | Ordena el texto pegado de un CV en un borrador de secciones (sin IA, sin inventar nada) |
 | POST `/api/motor/pdf` | Crea el PDF de un CV |
 | POST `/api/cuenta` | Dice si una cuenta de Google tiene el plan completo |
 | POST `/api/cuenta/canje` | Canjea un código |
@@ -89,6 +90,7 @@ Para que se puedan canjear, una sola vez:
 
 ## Límites actuales
 - El backend acepta hasta 300 peticiones por minuto por IP (429) y cuerpos de hasta 1 MB (413). Se ajustan con `calce.limite-por-minuto` y `calce.cuerpo-maximo`; en la nube, `calce.solo-local=false` y `calce.detras-de-proxy=true`.
+- Importar un CV desde texto ordena por títulos de sección, viñetas y fechas, sin IA: reconoce bien los formatos comunes, pero el borrador siempre se revisa antes de guardar. Nunca agrega texto que no estaba.
 - El límite del plan gratuito se controla en la extensión, donde están los CV: quien la modifique puede saltárselo.
 - Los datos no se sincronizan entre navegadores: se llevan con un respaldo. El archivo no está cifrado e incluye los datos de contacto.
 - Un complemento temporal de Firefox puede perder sus datos al cerrar el navegador: no sirve para el uso diario.

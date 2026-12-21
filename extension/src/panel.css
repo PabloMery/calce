@@ -259,3 +259,13 @@ main.editor { max-width: 1320px; }
   display: grid; gap: 8px; justify-items: start; margin-bottom: 14px; padding: 10px;
   border: 1px solid var(--error); border-radius: 6px;
 }
+
+/* Diálogo de importar: el nativo trae colores del sistema, aquí van los de la paleta */
+dialog.importar {
+  width: min(640px, 92vw); padding: 16px; color: var(--texto);
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px;
+}
+.editor > .fila { margin-bottom: 14px; }
+dialog.importar::backdrop { background: rgb(0 0 0 / .55); }
+dialog.importar h2 { margin: 0 0 6px; font-size: 18px; }
+.editor dialog.importar textarea { field-sizing: fixed; min-height: 40vh; }

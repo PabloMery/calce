@@ -63,7 +63,19 @@ class MotorControllerTest {
     }
 
     @Test
+    void importaElTextoDeUnCvComoBorrador() throws Exception {
+        pedir("importar", "{\"texto\": \"Ana Pérez\\nQA\\n\\nHabilidades:\\nLenguajes: Java, SQL\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Ana Pérez"))
+                .andExpect(jsonPath("$.titulo").value("QA"))
+                .andExpect(jsonPath("$.secciones[0].titulo").value("Habilidades"))
+                .andExpect(jsonPath("$.secciones[0].categorias[0].texto").value("Java, SQL"));
+    }
+
+    @Test
     void rechazaDatosIncompletos() throws Exception {
+        pedir("importar", "{\"texto\": \"  \"}").andExpect(status().isBadRequest());
+        pedir("importar", "{\"texto\": \"" + "a".repeat(50_001) + "\"}").andExpect(status().isBadRequest());
         pedir("comparaciones", "{\"texto\": \"Java\", \"habilidades\": []}").andExpect(status().isBadRequest());
         pedir("comparaciones", "{\"texto\": \"Java\", \"habilidades\": [], \"cvs\": [{\"id\": 1}]}")
                 .andExpect(status().isBadRequest());

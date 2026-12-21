@@ -30,6 +30,8 @@ public final class Dtos {
 
     public record ParaVistaPrevia(@NotNull ContenidoCv contenido, @NotNull Set<@NotNull String> habilidades) { }
 
+    public record ParaImportar(@NotBlank @Size(max = 50000) String texto) { }
+
     public record ParaPdf(@NotNull BaseCv base, @Size(max = 80) String nombre, @NotNull ContenidoCv contenido) { }
 
     /** credencial: el "id_token" que Google entrega a la extensión. */

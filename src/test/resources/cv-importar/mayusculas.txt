@@ -1,0 +1,29 @@
+ANA PÉREZ
+Analista QA
+ana@ejemplo.cl
++56 9 0000 0000
+
+PERFIL
+Analista QA con tres años de experiencia en pruebas de APIs.
+Me interesa automatizar pruebas.
+
+EXPERIENCIA
+Analista QA, Empresa Ficticia S.A.
+2022 - 2024
+• Diseñé casos de prueba para APIs REST
+• Automaticé pruebas con Selenium
+Tester Junior, Soluciones Ejemplo Ltda.
+2021 - 2022
+• Ejecuté pruebas manuales de regresión
+
+EDUCACIÓN
+Ingeniería en Informática, Universidad Ficticia
+2016 - 2020
+
+HABILIDADES
+Lenguajes: Java, SQL
+Herramientas: Git, Docker, Selenium
+Pruebas manuales y automatizadas
+
+CERTIFICACIONES
+• Curso de pruebas de software (ejemplo)

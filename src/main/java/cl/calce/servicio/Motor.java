@@ -18,6 +18,7 @@ public class Motor {
 
     private final ExtractorRequisitos extractor = new ExtractorRequisitos();
     private final Comparador comparador = new Comparador();
+    private final ImportadorCv importador = new ImportadorCv();
 
     public Set<String> normalizar(Set<String> habilidades) {
         return extractor.normalizar(habilidades);
@@ -44,6 +45,11 @@ public class Motor {
         Set<String> fueraDelPerfil = new TreeSet<>(menciona);
         fueraDelPerfil.removeAll(habilidades);
         return new VistaPrevia(PlantillaCv.html(contenido), menciona, fueraDelPerfil);
+    }
+
+    /** Un borrador de CV con el texto pegado; la persona lo revisa antes de guardarlo. */
+    public ContenidoCv importar(String texto) {
+        return importador.importar(texto);
     }
 
     private Set<String> mencionadas(ContenidoCv contenido, Set<String> habilidades) {

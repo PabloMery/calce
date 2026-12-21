@@ -199,3 +199,78 @@ it('sin cupo para adaptar, lo dice antes de escribir y no deja guardar', async (
   expect((await screen.findByRole('alert')).textContent).toContain('Ya tienes 2 CV adaptados')
   expect(boton('Guardar CV').disabled).toBe(true)
 })
+
+// ---- importar desde texto ----
+const borrador: ContenidoCv = {
+  nombre: 'Ana Importada', titulo: 'Analista', contacto: [],
+  secciones: [{ titulo: 'EXPERIENCIA', parrafos: ['Texto importado'], categorias: [], entradas: [] }],
+}
+
+function simularDialogo() {
+  // jsdom no implementa showModal ni close
+  const proto = HTMLDialogElement.prototype
+  proto.showModal = function (this: HTMLDialogElement) { this.setAttribute('open', '') }
+  proto.close = function (this: HTMLDialogElement) {
+    if (this.hasAttribute('open')) { this.removeAttribute('open'); this.dispatchEvent(new Event('close')) }
+  }
+}
+
+async function pegar(texto: string) {
+  fireEvent.click(await screen.findByRole('button', { name: 'Importar desde texto' }))
+  fireEvent.change(screen.getByLabelText('Texto de tu CV'), { target: { value: texto } })
+}
+
+it('importa un texto, muestra el borrador y no guarda solo', async () => {
+  simularDialogo()
+  const importar = vi.spyOn(api, 'importar').mockResolvedValue(borrador)
+  const crear = vi.spyOn(api, 'crearCv')
+  render(<Editor id={null} />) // nuevo: en blanco, no pide confirmación
+
+  await pegar('Ana Importada\nAnalista')
+  expect(document.activeElement).toBe(screen.getByLabelText('Texto de tu CV'))
+  fireEvent.click(boton('Ordenar en secciones'))
+
+  await screen.findByText('Borrador importado: revisa cada sección y guarda cuando esté listo.')
+  expect(importar).toHaveBeenCalledWith('Ana Importada\nAnalista')
+  expect(screen.getByLabelText<HTMLInputElement>('Nombre').value).toBe('Ana Importada')
+  expect(titulos()).toEqual(['EXPERIENCIA'])
+  expect(document.querySelector('dialog')?.hasAttribute('open')).toBe(false)
+  expect(document.activeElement).toBe(boton('Importar desde texto'))
+  expect(crear).not.toHaveBeenCalled()
+})
+
+it('con contenido previo pide confirmación y, si se cancela, no cambia nada', async () => {
+  simularDialogo()
+  const importar = vi.spyOn(api, 'importar').mockResolvedValue(borrador)
+  render(<Editor id={7} />)
+
+  await pegar('otro texto')
+  fireEvent.click(boton('Ordenar en secciones'))
+  await screen.findByText('Esto reemplaza lo que hay en el editor. ¿Continuar?')
+  expect(importar).not.toHaveBeenCalled()
+
+  fireEvent.click(boton('Cancelar'))
+  expect(importar).not.toHaveBeenCalled()
+  expect(titulos()).toEqual(['RESUMEN', 'PROYECTOS'])
+  expect(screen.queryByText(/Borrador importado/)).toBeNull()
+
+  // confirmando sí reemplaza
+  await pegar('otro texto')
+  fireEvent.click(boton('Ordenar en secciones'))
+  fireEvent.click(boton('Reemplazar y ordenar'))
+  await screen.findByText(/Borrador importado/)
+  expect(titulos()).toEqual(['EXPERIENCIA'])
+})
+
+it('si el motor falla, dice por qué y conserva el texto y el editor', async () => {
+  simularDialogo()
+  vi.spyOn(api, 'importar').mockRejectedValue(new ErrorApi(400, 'El texto no puede estar vacío'))
+  render(<Editor id={null} />)
+
+  await pegar('algo')
+  fireEvent.click(boton('Ordenar en secciones'))
+
+  expect((await screen.findByRole('alert')).textContent).toBe('El texto no puede estar vacío')
+  expect(screen.getByLabelText<HTMLTextAreaElement>('Texto de tu CV').value).toBe('algo')
+  expect(screen.queryByText(/Borrador importado/)).toBeNull()
+})

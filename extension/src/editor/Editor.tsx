@@ -5,7 +5,8 @@ import {
 } from '../api'
 import { Descargar } from '../Descargar'
 import { Bloques } from './Bloques'
-import { estaVacia, NUEVO, PISTAS_CONTACTO, seccion, tipoDeEntrada } from './contenido'
+import { estaEnBlanco, estaVacia, NUEVO, PISTAS_CONTACTO, seccion, tipoDeEntrada } from './contenido'
+import { Importar } from './Importar'
 import { Requisitos } from './Requisitos'
 import { VistaPrevia } from './VistaPrevia'
 
@@ -26,6 +27,7 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
   const [quitado, setQuitado] = useState<ContenidoCv | null>(null) // a lo que vuelve "Deshacer"
   const [guardando, setGuardando] = useState(false)
   const [aviso, setAviso] = useState('')
+  const [importado, setImportado] = useState(false)
   const [error, setError] = useState('')
   const [sinCupo, setSinCupo] = useState<number | null>(null) // el límite alcanzado, antes de empezar a escribir
   const botonDeshacer = useRef<HTMLButtonElement>(null)
@@ -86,11 +88,20 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
     setContenido((c) => c && { ...c, ...cambios })
     setQuitado(null)
     setAviso('')
+    setImportado(false)
   }
 
   function quitar(cambios: Partial<ContenidoCv>) {
     cambiar(cambios)
     setQuitado(contenido)
+  }
+
+  // Reemplaza el contenido sin guardar: "Guardar CV" sigue siendo la única forma de que quede
+  function importar(borrador: ContenidoCv) {
+    setContenido(borrador)
+    setQuitado(null)
+    setAviso('')
+    setImportado(true)
   }
 
   async function guardar(evento: FormEvent) {
@@ -99,6 +110,7 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
     setGuardando(true)
     setError('')
     setAviso('')
+    setImportado(false)
     try {
       const cv = id === null ? await api.crearCv(base, contenido, adaptado, nombre)
         : await api.editarCv(id, contenido, nombre)
@@ -120,6 +132,15 @@ export function Editor({ id: idInicial, adaptar = false }: { id: number | null; 
     <main className="editor">
       <h1>{id !== null ? `CV ${nombreCv({ id, base, adaptado, nombre: nombreGuardado })}`
         : adaptar ? `Adaptar CV ${etiquetaBase(base)}` : 'Nuevo CV'}</h1>
+      <div className="fila">
+        <Importar hayContenido={!estaEnBlanco(contenido)} alImportar={importar} />
+      </div>
+      {importado && (
+        <p className="aviso-vista" role="status">
+          <span className="marca" aria-hidden="true">ℹ</span>
+          <span>Borrador importado: revisa cada sección y guarda cuando esté listo.</span>
+        </p>
+      )}
       <div className="columnas">
         <form onSubmit={guardar}>
           {oferta && <Requisitos oferta={oferta} menciona={menciona} />}

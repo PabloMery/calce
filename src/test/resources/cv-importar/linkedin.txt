@@ -1,0 +1,33 @@
+Ana Pérez
+QA Engineer at Empresa Ficticia
+Santiago, Chile
+ana@ejemplo.cl
+www.linkedin.com/in/ana-ficticia
+
+Summary
+QA engineer focused on API testing and test automation.
+
+Experience
+Empresa Ficticia S.A.
+QA Engineer
+January 2022 - Present (2 years)
+Santiago, Chile
+Designed API test suites and automated regression checks.
+Soluciones Ejemplo Ltda.
+Junior Tester
+March 2021 - December 2021 (10 months)
+Ran manual regression tests.
+
+Education
+Universidad Ficticia
+Bachelor's Degree, Computer Engineering
+2016 - 2020
+
+Skills
+Java
+SQL
+Selenium
+
+Languages
+Spanish (Native)
+English (Professional)
