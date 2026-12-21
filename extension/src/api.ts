@@ -4,7 +4,10 @@ import {
 } from './almacen'
 import { pedirCredencial } from './google'
 
-const BASE = 'http://127.0.0.1:8080/api'
+// la dirección se elige al compilar (VITE_API); sin ella, el backend local
+const RAIZ = (import.meta.env.VITE_API || 'http://127.0.0.1:8080').replace(/\/$/, '')
+const BASE = RAIZ + '/api'
+const ES_LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(RAIZ)
 
 /** Solo cuentan los adaptados: los CV base, las postulaciones y el respaldo no tienen límite. */
 export const ADAPTADOS_GRATIS = 2
@@ -93,8 +96,12 @@ export const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : 'Algo
 /** La dirección viene de una página ajena: solo se enlaza si es web (nunca "javascript:"). */
 export const enlaceSeguro = (url: string | null) => (url && /^https?:\/\//i.test(url) ? url : null)
 
-const BACKEND_ANTIGUO = 'El backend es de una versión anterior. Actualízalo con: docker compose up -d --build'
-const SIN_CONEXION = 'No pude conectar con Calce. Enciéndelo con: docker compose up -d'
+export const BACKEND_ANTIGUO = ES_LOCAL
+  ? 'El backend es de una versión anterior. Actualízalo con: docker compose up -d --build'
+  : 'Esta versión de Calce quedó desactualizada. Actualiza la extensión.'
+export const SIN_CONEXION = ES_LOCAL
+  ? 'No pude conectar con Calce. Enciéndelo con: docker compose up -d'
+  : 'No pude conectar con Calce. Revisa tu conexión a internet e inténtalo de nuevo.'
 
 /** El motor calcula y responde sin guardar nada: cada petición lleva los datos que necesita. */
 async function pedir(ruta: string, cuerpo: unknown): Promise<Response> {

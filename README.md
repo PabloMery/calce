@@ -83,8 +83,9 @@ Para crear códigos (se muestran solo esta vez; en la base queda su huella):
 
 Para que se puedan canjear, una sola vez:
 1. En Google Cloud, crea un proyecto y un cliente OAuth de tipo «Aplicación web». No requiere cuenta de facturación.
-2. Agrega como URI de redirección la de la extensión: escribe `chrome.identity.getRedirectURL()` en su consola. Chrome y Firefox tienen una distinta.
-3. Pon el identificador del cliente (no es secreto) en `.env` como `GOOGLE_CLIENT_ID=…` y en `extension/.env.local` como `VITE_GOOGLE_CLIENT_ID=…`; luego vuelve a compilar ambos.
+2. Agrega como URI de redirección la de la extensión: escribe `chrome.identity.getRedirectURL()` en su consola. Chrome y Firefox tienen una distinta. La de Firefox se deriva del id `calce@pablomery` y es `https://28c70fb54f474f69745a2b5605a36672cf9333f5.extensions.allizom.org/`.
+3. Pon el identificador del cliente (no es secreto) en `.env` como `GOOGLE_CLIENT_ID=…` y en `extension/.env.local` como `VITE_GOOGLE_CLIENT_ID=…`; luego vuelve a compilar ambos. El secreto del cliente no se usa y no hay que guardarlo.
+4. Deja la pantalla de consentimiento en modo «Prueba» y agrega como usuarios de prueba las cuentas que canjearán un código.
 
 ## Límites actuales
 - El backend acepta hasta 300 peticiones por minuto por IP (429) y cuerpos de hasta 1 MB (413). Se ajustan con `calce.limite-por-minuto` y `calce.cuerpo-maximo`; en la nube, `calce.solo-local=false` y `calce.detras-de-proxy=true`.
@@ -105,5 +106,7 @@ Para que se puedan canjear, una sola vez:
 Chrome: en `chrome://extensions`, modo de desarrollador, carga `extension/dist`.
 Firefox: en `about:debugging`, carga `extension/dist-firefox/manifest.json` como complemento temporal.
 El backend debe estar corriendo en 127.0.0.1:8080.
+
+Para compilar contra otro backend (por ejemplo el de la nube): `VITE_API=https://calce-xyz.a.run.app npm run build`, o escribe `VITE_API=…` en `extension/.env.local`. Solo se acepta `https://…` o una dirección local (`http://127.0.0.1[:puerto]`, `http://localhost[:puerto]`), sin ruta: el CV no puede viajar sin cifrar. La misma dirección fija los permisos de host de ambos manifiestos.
 
 Para comparar, selecciona el texto de una oferta y elige **Comparar con Calce** en el menú del clic derecho, o pega el texto en la pestaña Oferta. Para crear o editar un CV, usa **Nuevo CV** o **Editar** en la pestaña CV: el editor se abre en una página completa. El panel sigue el tema claro u oscuro del navegador. Requiere Chrome 116 o Firefox 128.
