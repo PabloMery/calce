@@ -1,6 +1,7 @@
 package cl.calce.api;
 
 import cl.calce.api.Dtos.*;
+import cl.calce.modelo.ContenidoCv;
 import cl.calce.servicio.GeneradorPdf;
 import cl.calce.servicio.Motor;
 import cl.calce.servicio.PlantillaCv;
@@ -40,6 +41,11 @@ public class MotorController {
     @PostMapping("/vista-previa")
     public VistaPrevia vistaPrevia(@Valid @RequestBody ParaVistaPrevia e) {
         return motor.vistaPrevia(e.contenido(), motor.normalizar(e.habilidades()));
+    }
+
+    @PostMapping("/importar")
+    public ContenidoCv importar(@Valid @RequestBody ParaImportar e) {
+        return motor.importar(e.texto());
     }
 
     @PostMapping("/pdf")

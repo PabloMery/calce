@@ -1,0 +1,25 @@
+Ana Pérez
+Ingeniera de Software Full Stack
+Santiago, Chile | ana@ejemplo.cl | +56 9 0000 0000 | github.com/ana-ficticia
+
+Resumen:
+Desarrolladora full stack con dos años de experiencia en Java y React.
+Busco aportar en equipos de producto.
+
+Experiencia:
+Desarrolladora Full Stack | Empresa Ficticia S.A. | 2022 – 2024
+- Construí APIs con Spring Boot
+- Implementé pantallas en React
+Practicante de Desarrollo | Soluciones Ejemplo Ltda. | 2021 – 2022
+- Corregí errores en un sistema de inventario
+
+Educación:
+Ingeniería en Informática | Universidad Ficticia | 2016 – 2020
+
+Habilidades:
+Lenguajes: Java, TypeScript, SQL
+Frameworks: Spring Boot, React
+
+Idiomas:
+Español: nativo
+Inglés: intermedio

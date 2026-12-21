@@ -278,6 +278,8 @@ export const api = {
     cv.nombre = oNull(nombre)
     return conVigencia(datos, cv)
   }),
+  /** Ordena el texto pegado de un CV en un borrador; no guarda nada. */
+  importar: async (texto: string): Promise<ContenidoCv> => (await pedir('/motor/importar', { texto })).json(),
   vistaPrevia: async (contenido: ContenidoCv) =>
     motor.vistaPrevia(contenido, (await leer()).perfil?.habilidades ?? []),
   /** Los que se enviaron a una empresa se conservan: son parte del historial. */
