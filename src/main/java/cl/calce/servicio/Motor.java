@@ -46,13 +46,6 @@ public class Motor {
         return new VistaPrevia(PlantillaCv.html(contenido), menciona, fueraDelPerfil);
     }
 
-    /** Lo que el CV menciona y está en el perfil. Lo demás se avisa en la vista previa, pero no cuenta. */
-    public Set<String> cubre(ContenidoCv contenido, Set<String> habilidades) {
-        Set<String> cubre = mencionadas(contenido, habilidades);
-        cubre.retainAll(habilidades);
-        return cubre;
-    }
-
     private Set<String> mencionadas(ContenidoCv contenido, Set<String> habilidades) {
         return extractor.extraer(PlantillaCv.textoPlano(contenido), habilidades);
     }

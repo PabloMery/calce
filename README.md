@@ -21,7 +21,7 @@ flowchart LR
     A --> D[PDF y postulación]
 ```
 
-La extensión (React y TypeScript) habla con un backend local (Java 21 y Spring Boot), que guarda todo en PostgreSQL.
+La extensión (React y TypeScript) guarda tu perfil, tus CV y tus postulaciones en su propio almacenamiento. Habla con un backend (Java 21 y Spring Boot) que solo calcula: compara, dibuja la vista previa y crea el PDF sin guardar nada. La base PostgreSQL guarda únicamente cuentas y códigos.
 
 ## Decisiones de diseño
 
@@ -48,11 +48,13 @@ Vuelve a encenderse solo cuando arranca Docker. Repite el comando después de ac
     mvn spring-boot:run              # backend con tus cambios
 
 ## Respaldo
-Tus datos viven en un volumen de Docker: `docker compose down -v` los borra. El respaldo contiene tus CV, así que guárdalo fuera del repositorio.
+Tus datos (perfil, CV y postulaciones) viven en la extensión y se pierden al desinstalarla. En la pestaña Perfil puedes exportar un respaldo e importarlo después. Contiene tus CV y tus datos de contacto, así que guárdalo fuera del repositorio.
+
+La base PostgreSQL guarda solo cuentas y códigos, en un volumen de Docker: `docker compose down -v` lo borra. Respáldala antes de aplicar una migración nueva.
 
     docker compose exec -T db pg_dump -U calce -Fc calce > ~/calce-respaldo.dump
 
-Restaurar **reemplaza** los datos actuales por los del respaldo:
+Restaurar **reemplaza** las cuentas y los códigos actuales por los del respaldo:
 
     docker compose up -d db && docker compose stop app
     docker compose exec -T db pg_restore -U calce -d calce --clean --if-exists --single-transaction < ~/calce-respaldo.dump
@@ -61,18 +63,6 @@ Restaurar **reemplaza** los datos actuales por los del respaldo:
 ## API
 | Método y ruta | Qué hace |
 |---|---|
-| PUT / GET `/api/perfil` | Guarda o muestra tu perfil |
-| POST `/api/comparaciones` | Compara una oferta sin guardarla |
-| POST / GET `/api/cvs` | Crea o lista tus CV |
-| GET / PUT `/api/cvs/{id}` | Muestra o edita un CV |
-| POST `/api/cvs/vista-previa` | Muestra cómo se vería un CV, sin guardarlo |
-| DELETE `/api/cvs/desactualizados` | Borra los CV desactualizados que ninguna postulación usa |
-| POST / GET `/api/postulaciones` | Guarda o lista postulaciones |
-| POST `/api/postulaciones/{id}/envio` | Registra el envío con su CV y PDF |
-| GET `/api/cvs/{id}/pdf` | Descarga un CV en PDF |
-| GET `/api/postulaciones/{id}/pdf` | Descarga el PDF que se envió |
-| PUT `/api/postulaciones/{id}` | Corrige el cargo, la empresa y el enlace |
-| PATCH `/api/postulaciones/{id}/estado` | ENTREVISTA, RECHAZADA o ACEPTADA |
 | POST `/api/motor/habilidades` | Lleva las habilidades a los nombres del catálogo |
 | POST `/api/motor/comparaciones` | Compara con el perfil y los CV que vienen en la petición |
 | POST `/api/motor/vista-previa` | Muestra un CV y lo que menciona fuera del perfil |
@@ -80,7 +70,7 @@ Restaurar **reemplaza** los datos actuales por los del respaldo:
 | POST `/api/cuenta` | Dice si una cuenta de Google tiene el plan completo |
 | POST `/api/cuenta/canje` | Canjea un código |
 
-Las rutas `/api/motor` no usan la base de datos ni guardan lo que reciben: junto con `/api/cuenta` son las únicas que usa la extensión y las que se publicarán en la nube. Las demás guardan en PostgreSQL y se retirarán después de traspasar los datos.
+Las rutas `/api/motor` no usan la base de datos ni guardan lo que reciben: junto con `/api/cuenta` son las únicas rutas del backend y las que se publicarán en la nube.
 
 La extensión guarda el perfil, los CV, las postulaciones y los PDF enviados en su propio almacenamiento (`chrome.storage.local`). Se borran al desinstalarla, así que en la pestaña Perfil se puede guardar e importar un respaldo.
 

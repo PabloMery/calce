@@ -33,10 +33,4 @@ public class ManejadorErrores {
     public ProblemDetail formatoInvalido(HttpMessageNotReadableException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Los datos no tienen el formato esperado");
     }
-
-    /** Cambios de estado no permitidos. */
-    @ExceptionHandler(IllegalStateException.class)
-    public ProblemDetail conflicto(IllegalStateException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
-    }
 }

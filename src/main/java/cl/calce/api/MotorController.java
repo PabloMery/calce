@@ -6,6 +6,9 @@ import cl.calce.servicio.Motor;
 import cl.calce.servicio.PlantillaCv;
 import jakarta.validation.Valid;
 import java.util.Set;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -41,7 +44,15 @@ public class MotorController {
 
     @PostMapping("/pdf")
     public ResponseEntity<byte[]> pdf(@Valid @RequestBody ParaPdf e) {
-        return CalceController.descarga(new Archivo(
+        return descarga(new Archivo(
                 PlantillaCv.nombreArchivo(e.contenido(), e.base(), e.nombre()), GeneradorPdf.generar(e.contenido())));
+    }
+
+    private static ResponseEntity<byte[]> descarga(Archivo archivo) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(archivo.nombre()).build().toString())
+                .body(archivo.datos());
     }
 }
