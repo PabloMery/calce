@@ -1,5 +1,5 @@
 import {
-  cambiar, guardarPdf, guardarPlan, leer, leerPdf, leerPlan, type CvGuardado, type Datos, type Plan,
+  borrarPlan, cambiar, guardarPdf, guardarPlan, leer, leerPdf, leerPlan, type CvGuardado, type Datos, type Plan,
   type PostulacionGuardada,
 } from './almacen'
 import { pedirCredencial } from './google'
@@ -7,6 +7,7 @@ import { pedirCredencial } from './google'
 // la dirección se elige al compilar (VITE_API); sin ella, el backend local
 const RAIZ = (import.meta.env.VITE_API || 'http://127.0.0.1:8080').replace(/\/$/, '')
 const BASE = RAIZ + '/api'
+export const POLITICA = 'https://github.com/PabloMery/calce/blob/main/PRIVACIDAD.md'
 const ES_LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(RAIZ)
 
 /** Solo cuentan los adaptados: los CV base, las postulaciones y el respaldo no tienen límite. */
@@ -156,6 +157,12 @@ async function activar(ruta: string, cuerpo: object): Promise<Plan> {
   const plan: Plan = await (await pedir(ruta, { ...cuerpo, credencial: await pedirCredencial() })).json()
   if (plan.completo) await guardarPlan(plan)
   return plan
+}
+
+/** Primero la nube: si falla, el plan sigue completo en este navegador. */
+async function borrarCuenta() {
+  await pedir('/cuenta/borrar', { credencial: await pedirCredencial() })
+  await borrarPlan()
 }
 
 function perfilDe(datos: Datos): Perfil {
@@ -321,6 +328,7 @@ export const api = {
   },
   canjear: (codigo: string) => activar('/cuenta/canje', { codigo }),
   recuperarPlan: () => activar('/cuenta', {}),
+  borrarCuenta,
   pdfDeCv: async (id: number) => motor.pdf(buscarCv(await leer(), id)),
   pdfEnviado: async (id: number): Promise<Archivo> => {
     const pdf = await leerPdf(id)

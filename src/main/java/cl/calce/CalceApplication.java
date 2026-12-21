@@ -16,5 +16,12 @@ public class CalceApplication {
                         .forEach(System.out::println);
             }
         }
+        // con --borrar-cuenta=correo borra esa cuenta y sus códigos, y termina
+        String correo = calce.getEnvironment().getProperty("borrar-cuenta");
+        if (correo != null) {
+            try (calce) {
+                System.out.println("Cuentas borradas: " + calce.getBean(CuentaService.class).borrarPorCorreo(correo));
+            }
+        }
     }
 }

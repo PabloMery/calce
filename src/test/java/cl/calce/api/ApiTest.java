@@ -103,6 +103,49 @@ class ApiTest {
         canjear("luis", codigos.get(1)).andExpect(status().isOk());
     }
 
+    @Test
+    void borrarQuitaLaCuentaYSuCodigoYElCodigoNoSeReusa() throws Exception {
+        when(google.verificar("ana")).thenReturn(new Persona("1", "ana@ejemplo.cl"));
+        when(google.verificar("luis")).thenReturn(new Persona("2", "luis@ejemplo.cl"));
+        List<String> codigos = cuentas.crearCodigos(1);
+        canjear("ana", codigos.get(0)).andExpect(status().isOk());
+
+        borrar("ana").andExpect(status().isNoContent()).andExpect(content().string(""));
+
+        assertEquals(0, jdbc.sql("select count(*) from cuenta").query(Long.class).single());
+        assertEquals(0, jdbc.sql("select count(*) from codigo").query(Long.class).single());
+        cuenta("ana").andExpect(jsonPath("$.completo").value(false));
+        canjear("luis", codigos.get(0)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void borrarUnaCuentaQueNoExisteEsIdempotente() throws Exception {
+        when(google.verificar("ana")).thenReturn(new Persona("1", "ana@ejemplo.cl"));
+
+        borrar("ana").andExpect(status().isNoContent());
+    }
+
+    @Test
+    void borrarSinCredencialEsPeticionInvalida() throws Exception {
+        json("/api/cuenta/borrar", "{}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void borrarPorCorreoNoDistingueMayusculasYCuentaLasBorradas() throws Exception {
+        when(google.verificar("ana")).thenReturn(new Persona("1", "ana@ejemplo.cl"));
+        canjear("ana", cuentas.crearCodigos(1).get(0)).andExpect(status().isOk());
+
+        assertEquals(0, cuentas.borrarPorCorreo("otra@ejemplo.cl"));
+        assertEquals(1, jdbc.sql("select count(*) from cuenta").query(Long.class).single());
+        assertEquals(1, cuentas.borrarPorCorreo("ANA@ejemplo.cl"));
+        assertEquals(0, jdbc.sql("select count(*) from cuenta").query(Long.class).single());
+        assertEquals(0, jdbc.sql("select count(*) from codigo").query(Long.class).single());
+    }
+
+    private ResultActions borrar(String credencial) throws Exception {
+        return json("/api/cuenta/borrar", "{\"credencial\": \"" + credencial + "\"}");
+    }
+
     private ResultActions cuenta(String credencial) throws Exception {
         return json("/api/cuenta", "{\"credencial\": \"" + credencial + "\"}").andExpect(status().isOk());
     }

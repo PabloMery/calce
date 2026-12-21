@@ -149,6 +149,26 @@ describe('plan', () => {
     await crear('Java', true)
     expect((await (await exportar()).datos.text())).not.toContain('ana@ejemplo.cl')
   })
+
+  it('borrar la cuenta pide a la nube con la credencial y vuelve al plan gratuito', async () => {
+    vi.mocked(pedirCredencial).mockResolvedValue('credencial')
+    plan = { correo: 'ana@ejemplo.cl', completo: true }
+    await api.canjear('CALCE-1')
+    expect((await api.verPlan()).completo).toBe(true)
+
+    await api.borrarCuenta()
+    expect(pedidos.at(-1)).toEqual({ ruta: '/cuenta/borrar', cuerpo: { credencial: 'credencial' } })
+    expect(await api.verPlan()).toMatchObject({ completo: false, correo: null })
+  })
+
+  it('si la nube no responde, el plan sigue completo', async () => {
+    vi.mocked(pedirCredencial).mockResolvedValue('credencial')
+    plan = { correo: 'ana@ejemplo.cl', completo: true }
+    await api.canjear('CALCE-1')
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('sin conexión')))
+    await expect(api.borrarCuenta()).rejects.toMatchObject({ status: 0 })
+    expect(await api.verPlan()).toMatchObject({ completo: true, correo: 'ana@ejemplo.cl' })
+  })
 })
 
 describe('postulaciones', () => {

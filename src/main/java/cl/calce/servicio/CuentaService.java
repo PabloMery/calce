@@ -62,6 +62,23 @@ public class CuentaService {
         return codigos;
     }
 
+    /** Borra la cuenta y los códigos que canjeó; el código no se puede volver a canjear. Sin cuenta, no hace nada. */
+    public void borrar(String credencial) {
+        borrarDonde("google_id = :dato", google.verificar(credencial).googleId());
+    }
+
+    /** Para quien pide el borrado por correo: devuelve cuántas cuentas borró. */
+    public int borrarPorCorreo(String correo) {
+        return borrarDonde("lower(correo) = lower(:dato)", correo);
+    }
+
+    // el filtro es siempre texto fijo del código: el dato va como parámetro
+    private int borrarDonde(String filtro, String dato) {
+        base.sql("delete from codigo where canjeado_por in (select id from cuenta where " + filtro + ")")
+                .param("dato", dato).update();
+        return base.sql("delete from cuenta where " + filtro).param("dato", dato).update();
+    }
+
     private boolean tienePlan(Persona persona) {
         return base.sql("""
                 select exists (select 1 from codigo join cuenta on cuenta.id = codigo.canjeado_por
