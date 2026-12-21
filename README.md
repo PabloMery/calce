@@ -70,6 +70,7 @@ Restaurar **reemplaza** las cuentas y los códigos actuales por los del respaldo
 | POST `/api/motor/pdf` | Crea el PDF de un CV |
 | POST `/api/cuenta` | Dice si una cuenta de Google tiene el plan completo |
 | POST `/api/cuenta/canje` | Canjea un código |
+| POST `/api/cuenta/borrar` | Borra la cuenta de Google y los códigos que canjeó (204; también si no existía) |
 
 Las rutas `/api/motor` no usan la base de datos ni guardan lo que reciben: junto con `/api/cuenta` son las únicas rutas del backend y las que se publicarán en la nube.
 
@@ -81,6 +82,10 @@ Gratis se pueden guardar 2 CV adaptados; lo demás no tiene límite. Un código 
 Para crear códigos (se muestran solo esta vez; en la base queda su huella):
 
     docker compose run --rm app --crear-codigos=1
+
+Para borrar a pedido una cuenta y sus códigos (imprime cuántas cuentas borró):
+
+    docker compose run --rm app --borrar-cuenta=persona@ejemplo.cl
 
 Para que se puedan canjear, una sola vez:
 1. En Google Cloud, crea un proyecto y un cliente OAuth de tipo «Aplicación web». No requiere cuenta de facturación.
@@ -112,6 +117,10 @@ El backend debe estar corriendo en 127.0.0.1:8080.
 Para compilar contra otro backend (por ejemplo el de la nube): `VITE_API=https://calce-xyz.a.run.app npm run build`, o escribe `VITE_API=…` en `extension/.env.local`. Solo se acepta `https://…` o una dirección local (`http://127.0.0.1[:puerto]`, `http://localhost[:puerto]`), sin ruta: el CV no puede viajar sin cifrar. La misma dirección fija los permisos de host de ambos manifiestos.
 
 Para comparar, selecciona el texto de una oferta y elige **Comparar con Calce** en el menú del clic derecho, o pega el texto en la pestaña Oferta. Para crear o editar un CV, usa **Nuevo CV** o **Editar** en la pestaña CV: el editor se abre en una página completa. El panel sigue el tema claro u oscuro del navegador. Requiere Chrome 116 o Firefox 128.
+
+## Privacidad
+
+Qué datos usa Calce, dónde quedan y cómo borrarlos: [PRIVACIDAD.md](PRIVACIDAD.md).
 
 ## Licencia
 Copyright © 2026 Pablo Mery. Todos los derechos reservados: el código se puede leer, pero no copiar, modificar ni usar en otro proyecto sin permiso (ver [LICENSE](LICENSE)).

@@ -52,6 +52,7 @@ export async function leerPlan() {
   return (await chrome.storage.local.get(PLAN))[PLAN] as Plan | undefined
 }
 export const guardarPlan = (plan: Plan) => chrome.storage.local.set({ [PLAN]: plan })
+export const borrarPlan = () => chrome.storage.local.remove([PLAN])
 
 /** Un solo set: o queda todo lo nuevo, o sigue todo lo anterior. */
 export function reemplazar(datos: Datos, pdfs: Record<string, PdfGuardado>): Promise<void> {
