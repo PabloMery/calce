@@ -16,7 +16,7 @@ calce:
   google-client-id: ${GOOGLE_CLIENT_ID:}   # vacío: no se pueden canjear códigos, lo demás funciona
   solo-local: true         # false en la nube: ahí el Host es el del servicio y no se revisa
   detras-de-proxy: false   # true en la nube: la IP es la última de X-Forwarded-For
-  limite-por-minuto: 300   # peticiones por IP; el editor pide la vista previa cada 0,4 s sin escribir
+  limite-por-minuto: 300   # peticiones por IP; el editor pide la vista previa tras 1 s sin escribir
   cuerpo-maximo: 1MB       # tamaño máximo de un POST
 server:
   address: 127.0.0.1       # todavía no hay autenticación
