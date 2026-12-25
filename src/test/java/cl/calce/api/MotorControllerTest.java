@@ -7,6 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import cl.calce.servicio.Motor;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -82,6 +85,27 @@ class MotorControllerTest {
         pedir("pdf", "{\"base\": \"QA\", \"contenido\": {\"nombre\": \" \"}}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("El CV necesita un nombre"));
+    }
+
+    @Test
+    void rechazaLoQueHariaTrabajarDeMasAlMotor() throws Exception {
+        String muchas = IntStream.range(0, 301).mapToObj(i -> "\"h" + i + "\"").collect(Collectors.joining(","));
+        String larga = "\"" + "a".repeat(101) + "\"";
+        String largo = "a".repeat(50_001);
+        for (String habilidades : List.of(muchas, larga)) {
+            pedir("habilidades", "{\"habilidades\": [" + habilidades + "]}").andExpect(status().isBadRequest());
+            pedir("comparaciones", "{\"texto\": \"Java\", \"cvs\": [], \"habilidades\": [" + habilidades + "]}")
+                    .andExpect(status().isBadRequest());
+            pedir("vista-previa", "{\"contenido\": " + CV + ", \"habilidades\": [" + habilidades + "]}")
+                    .andExpect(status().isBadRequest());
+        }
+        pedir("comparaciones", "{\"texto\": \"" + largo + "\", \"cvs\": [], \"habilidades\": []}")
+                .andExpect(status().isBadRequest());
+        String cvLargo = "{\"nombre\": \"Ana\", \"titulo\": \"" + largo + largo + "\"}";
+        pedir("vista-previa", "{\"contenido\": " + cvLargo + ", \"habilidades\": []}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El CV es demasiado largo"));
+        pedir("pdf", "{\"base\": \"QA\", \"contenido\": " + cvLargo + "}").andExpect(status().isBadRequest());
     }
 
     private ResultActions pedir(String ruta, String cuerpo) throws Exception {

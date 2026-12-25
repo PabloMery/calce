@@ -13,6 +13,9 @@ public final class PlantillaCv {
 
     private PlantillaCv() { }
 
+    /** Un CV real ocupa menos de 20.000; más que esto haría trabajar de más al motor. */
+    private static final int LARGO_MAXIMO = 100_000;
+
     private static final String ESTILO = """
             @page { size: letter; margin: 0.45in 0.6in; }
             body { font-family: Helvetica, sans-serif; font-size: 9.8pt; line-height: 1.15; color: #000; margin: 0; }
@@ -66,6 +69,9 @@ public final class PlantillaCv {
                 h.append("</div>");
             }
         }
+        if (h.length() > LARGO_MAXIMO) {
+            throw new IllegalArgumentException("El CV es demasiado largo");
+        }
         return h.append("</body></html>").toString();
     }
 
@@ -116,7 +122,8 @@ public final class PlantillaCv {
     }
 
     private static String escapar(String s) {
-        return s.replaceAll("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]", "")
+        // fuera lo que XML no admite (control, U+FFFE, medio emoji): el PDF no se podría generar
+        return s.replaceAll("[^\\t\\n\\r\\x20-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]", "")
                 .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("  ", "\u00a0 "); // conserva los dobles espacios junto a "|"
     }

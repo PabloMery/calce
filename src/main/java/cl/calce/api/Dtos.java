@@ -23,14 +23,22 @@ public final class Dtos {
     /** Lo que hace falta de un CV para sugerirlo: su contenido no viaja. */
     public record CvResumen(@NotNull Long id, @NotNull BaseCv base, @NotNull Set<@NotNull String> cubre) { }
 
-    public record Habilidades(@NotNull Set<@NotNull String> habilidades) { }
+    // cada habilidad se busca en todo el texto: sin estos topes, una sola petición ocupa el motor por minutos
+    private static final int HABILIDADES = 300;
+    private static final int LARGO_HABILIDAD = 100;
+    private static final int LARGO_TEXTO = 50000;
 
-    public record ParaComparar(@NotBlank String texto, String titulo, @NotNull Set<@NotNull String> habilidades,
+    public record Habilidades(
+            @NotNull @Size(max = HABILIDADES) Set<@NotNull @Size(max = LARGO_HABILIDAD) String> habilidades) { }
+
+    public record ParaComparar(@NotBlank @Size(max = LARGO_TEXTO) String texto, String titulo,
+                               @NotNull @Size(max = HABILIDADES) Set<@NotNull @Size(max = LARGO_HABILIDAD) String> habilidades,
                                @NotNull List<@NotNull @Valid CvResumen> cvs) { }
 
-    public record ParaVistaPrevia(@NotNull ContenidoCv contenido, @NotNull Set<@NotNull String> habilidades) { }
+    public record ParaVistaPrevia(@NotNull ContenidoCv contenido,
+                                  @NotNull @Size(max = HABILIDADES) Set<@NotNull @Size(max = LARGO_HABILIDAD) String> habilidades) { }
 
-    public record ParaImportar(@NotBlank @Size(max = 50000) String texto) { }
+    public record ParaImportar(@NotBlank @Size(max = LARGO_TEXTO) String texto) { }
 
     public record ParaPdf(@NotNull BaseCv base, @Size(max = 80) String nombre, @NotNull ContenidoCv contenido) { }
 

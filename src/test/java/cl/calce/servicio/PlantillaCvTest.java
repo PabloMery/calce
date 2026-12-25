@@ -61,6 +61,14 @@ class PlantillaCvTest {
     }
 
     @Test
+    void quitaLoQueElPdfNoAdmiteYConservaLosEmojis() {
+        ContenidoCv raro = conSecciones("Ana\uFFFE \uD83D\u0001P\uD83D\uDE80");
+
+        assertTrue(PlantillaCv.html(raro).contains("<h1>Ana P\uD83D\uDE80</h1>"));
+        assertTrue(GeneradorPdf.generar(raro).length > 0);
+    }
+
+    @Test
     void exigeUnNombre() {
         assertThrows(IllegalArgumentException.class, () -> PlantillaCv.html(conSecciones(" ")));
     }

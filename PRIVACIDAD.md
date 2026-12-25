@@ -25,10 +25,11 @@ Cada vez que usas una de estas funciones, la extensión envía por HTTPS solo lo
 
 | Función | Qué se envía |
 |---|---|
-| Comparar con una oferta | El texto de la oferta que seleccionaste o pegaste, tus habilidades y, de cada CV, solo su tipo y las habilidades que menciona |
-| Guardar el perfil | Las habilidades que escribiste, para reconocerlas |
-| Vista previa y PDF | El contenido del CV que estás viendo, incluidos sus datos de contacto |
+| Comparar con una oferta | El texto de la oferta que seleccionaste o pegaste, su título, tus habilidades y, de cada CV, solo su tipo y las habilidades que menciona |
+| Guardar el perfil | Las habilidades que escribiste, para reconocerlas, y el contenido de tus CV guardados, incluidos sus datos de contacto, para saber cuáles las mencionan |
+| Vista previa, guardar un CV y PDF | El contenido de ese CV, incluidos sus datos de contacto, y tus habilidades |
 | Importar desde texto | El texto del CV que pegaste |
+| Canjear un código, recuperar el plan o borrar la cuenta | La credencial que Google entrega al iniciar sesión y, al canjear, el código |
 
 El servicio trabaja con esos datos en memoria, devuelve el resultado y los descarta. No los guarda en ninguna base de datos y no los escribe en sus registros.
 
@@ -47,9 +48,12 @@ Al canjear un código inicias sesión con Google. Calce le pide a Google solo tu
 Se guardan:
 
 - tu correo y el identificador de tu cuenta de Google;
-- la huella del código canjeado (no el código mismo) y la fecha del canje.
+- la huella del código canjeado (no el código mismo);
+- las fechas en que se crearon la cuenta y el código, y la del canje.
 
-Sirven solo para saber que tienes el plan completo y recuperarlo en otro navegador. Se guardan hasta que borres tu cuenta.
+Sirven solo para saber que tienes el plan completo y recuperarlo en otro navegador. Se guardan hasta que borres tu cuenta. Después, el historial de recuperación de la base de datos puede conservarlos hasta 6 horas más, y luego desaparecen.
+
+Estos datos los entregas tú, directamente o a través de Google al iniciar sesión. Calce los trata porque son necesarios para darte el plan que pediste, y no los usa para nada más. Lo que sugiere (por ejemplo, qué CV usar) es un cálculo sobre tus propios datos: no decide nada por ti ni crea un perfil tuyo.
 
 ## Con quién se comparten
 
@@ -65,9 +69,11 @@ Estos proveedores procesan los datos fuera de Chile.
 
 Puedes pedir acceso a los datos que Calce tiene de ti, su corrección, su borrado o su traspaso. También puedes oponerte a su uso. Estos derechos están reconocidos por la ley chilena de protección de datos personales.
 
-- **Borrar tu cuenta tú mismo:** en la extensión, en «Mi plan», pulsa «Borrar mi cuenta». Se borran al instante tu correo, el identificador de tu cuenta y el código canjeado, y vuelves al plan gratuito. Ese código no se puede volver a usar. Tus CV y postulaciones siguen en tu navegador.
+- **Borrar tu cuenta tú mismo:** en la extensión, en «Mi plan», pulsa «Borrar mi cuenta». Se borran de la base al instante tu correo, el identificador de tu cuenta y el código canjeado, y vuelves al plan gratuito. Ese código no se puede volver a usar. Tus CV y postulaciones siguen en tu navegador.
 - **Por correo:** escribe a **merybzcorps@gmail.com** desde el correo de tu cuenta. Sirve también si ya desinstalaste la extensión. La respuesta llega en un plazo máximo de 30 días.
 - **Tus datos del navegador:** ya están en tu poder. Puedes exportarlos con «Respaldo» o borrarlos desinstalando la extensión.
+
+Si Calce no responde o rechaza tu solicitud, desde el 15 de octubre de 2027, cuando empiece a regir la Ley 21.719, podrás reclamar ante la Agencia de Protección de Datos Personales.
 
 ## Seguridad
 
