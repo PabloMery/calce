@@ -26,7 +26,7 @@ La imagen va a GHCR y debe quedar pública (GitHub → Packages → calce → Pa
 
 ## Crear el servicio (la primera vez)
 
-Los datos de conexión salen de Neon (conexión directa, sin «pooler», porque Flyway la necesita). `read` evita que la contraseña quede en el historial:
+Los datos de conexión salen de Neon (conexión directa, sin «pooler», porque Flyway la necesita). El proyecto de Neon es `calce` y la base también se llama `calce`; no usar `neondb`, que trae las tablas de Neon Auth. `read` evita que la contraseña quede en el historial:
 
     read -r  -p 'Host de Neon: ' DB_HOST
     read -r  -p 'Usuario: ' DB_USER

@@ -56,7 +56,7 @@ Sirven solo para saber que tienes el plan completo y recuperarlo en otro navegad
 Con nadie, salvo los proveedores que hacen funcionar el servicio, que procesan los datos por encargo de Calce:
 
 - **Microsoft Azure (Container Apps):** ejecuta el servicio. Región: Chile Central.
-- **Neon:** guarda la base de datos de cuentas y códigos. Región: São Paulo, Brasil. [Confirmar al publicar el servicio.]
+- **Neon:** guarda la base de datos de cuentas y códigos. Región: São Paulo, Brasil.
 - **Google (inicio de sesión):** verifica tu identidad cuando canjeas un código. Google trata esos datos según su propia política de privacidad.
 
 Algunos de estos proveedores pueden procesar datos fuera de Chile.
