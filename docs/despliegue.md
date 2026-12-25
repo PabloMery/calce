@@ -14,6 +14,8 @@ La suscripción de estudiante solo permite algunas regiones, y Chile Central no 
 
 `--logs-destination none`: no se guarda ningún registro, como dice `PRIVACIDAD.md`. Para ver un fallo mientras ocurre: `az containerapp logs show --name calce --resource-group calce --follow`.
 
+Azure creó el entorno en modo `Express` (se ve en `environmentMode`), con la misma cuota gratuita. Si un cambio de Azure da problemas, revisar primero sus [limitaciones](https://learn.microsoft.com/en-us/azure/container-apps/express-overview).
+
 Crear además una alerta de presupuesto en el portal (Cost Management → Budgets).
 
 ## Publicar la imagen
@@ -22,9 +24,14 @@ La imagen va a GHCR y debe quedar pública (GitHub → Packages → calce → Pa
 
     docker login ghcr.io -u PabloMery        # token clásico de GitHub con write:packages
     IMAGEN=ghcr.io/pablomery/calce:$(git rev-parse --short HEAD)
-    docker build --platform linux/amd64 -t $IMAGEN . && docker push $IMAGEN
+    docker buildx build --platform linux/amd64 --provenance=false --load -t $IMAGEN . && docker push $IMAGEN
+    docker logout ghcr.io
+
+Hay que usar `buildx` (paquete `docker-buildx`), no el constructor antiguo de Docker: ese mezcla formatos OCI y Docker en la misma imagen y Azure la rechazó con un error engañoso («Authentication failed when pulling container image»), aunque era pública. Con un solo formato funcionó.
 
 ## Crear el servicio (la primera vez)
+
+Dirección actual: `https://calce.orangeflower-77048ba5.brazilsouth.azurecontainerapps.io`. Si se borra el entorno, cambia, y habría que recompilar la extensión.
 
 Los datos de conexión salen de Neon (conexión directa, sin «pooler», porque Flyway la necesita). El proyecto de Neon es `calce` y la base también se llama `calce`; no usar `neondb`, que trae las tablas de Neon Auth. En Cloud Shell, escribir también `IMAGEN=` con la imagen publicada. `read` evita que la contraseña quede en el historial; pegar cada línea por separado:
 
