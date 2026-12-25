@@ -1,16 +1,16 @@
 # Desplegar Calce en Azure
 
-El motor y las cuentas corren en Azure Container Apps (Chile Central, suscripción Azure for Students) y la base de datos en Neon (São Paulo). El despliegue es a mano. Ninguna contraseña va en el repositorio.
+El motor y las cuentas corren en Azure Container Apps (Brazil South, São Paulo, suscripción Azure for Students) y la base de datos en Neon (São Paulo). El despliegue es a mano. Ninguna contraseña va en el repositorio.
 
 ## Preparación (una vez)
 
-Azure CLI se usa desde su imagen de Docker, sin instalar nada. La sesión queda en el volumen `calce-azure`:
+Los comandos `az` se ejecutan en Cloud Shell (portal de Azure, ícono `>_`, Bash, sin almacenamiento), porque la universidad bloquea `az login --use-device-code`. Los de `docker` y `git`, en el equipo.
 
-    alias az='docker run --rm -it -v calce-azure:/root/.azure mcr.microsoft.com/azure-cli:azurelinux3.0 az'
-    az login --use-device-code
     az provider register --namespace Microsoft.App --wait
-    az group create --name calce --location chilecentral
-    az containerapp env create --name calce --resource-group calce --location chilecentral --logs-destination none
+    az group create --name calce --location brazilsouth
+    az containerapp env create --name calce --resource-group calce --location brazilsouth --logs-destination none
+
+La suscripción de estudiante solo permite algunas regiones, y Chile Central no está entre ellas. Para verlas: `az policy assignment list --disable-scope-strict-match`. El grupo `calce` quedó creado en Chile Central; solo guarda la lista de recursos y no afecta dónde corre el servicio.
 
 `--logs-destination none`: no se guarda ningún registro, como dice `PRIVACIDAD.md`. Para ver un fallo mientras ocurre: `az containerapp logs show --name calce --resource-group calce --follow`.
 
@@ -26,7 +26,7 @@ La imagen va a GHCR y debe quedar pública (GitHub → Packages → calce → Pa
 
 ## Crear el servicio (la primera vez)
 
-Los datos de conexión salen de Neon (conexión directa, sin «pooler», porque Flyway la necesita). El proyecto de Neon es `calce` y la base también se llama `calce`; no usar `neondb`, que trae las tablas de Neon Auth. `read` evita que la contraseña quede en el historial:
+Los datos de conexión salen de Neon (conexión directa, sin «pooler», porque Flyway la necesita). El proyecto de Neon es `calce` y la base también se llama `calce`; no usar `neondb`, que trae las tablas de Neon Auth. En Cloud Shell, escribir también `IMAGEN=` con la imagen publicada. `read` evita que la contraseña quede en el historial; pegar cada línea por separado:
 
     read -r  -p 'Host de Neon: ' DB_HOST
     read -r  -p 'Usuario: ' DB_USER
@@ -55,7 +55,7 @@ Para volver atrás, el mismo comando con la etiqueta anterior.
 
 ## Códigos y borrado de cuentas en la nube
 
-Desde el equipo, contra Neon, con las variables de arriba:
+Desde el equipo, contra Neon, con las mismas variables (hay que volver a leerlas ahí):
 
     export DB_URL="jdbc:postgresql://$DB_HOST/calce?sslmode=require" DB_USER DB_PASSWORD
     docker compose run --rm --no-deps -e DB_URL -e DB_USER -e DB_PASSWORD app --crear-codigos=1
