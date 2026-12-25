@@ -26,7 +26,7 @@ Cada vez que usas una de estas funciones, la extensión envía por HTTPS solo lo
 | Función | Qué se envía |
 |---|---|
 | Comparar con una oferta | El texto de la oferta que seleccionaste o pegaste, su título, tus habilidades y, de cada CV, solo su número, su tipo y las habilidades que menciona |
-| Guardar el perfil | Las habilidades que escribiste, para reconocerlas, y el contenido de tus CV guardados, para saber cuáles las mencionan . Desde la versión 0.4.1, Calce quita antes los números y correos de «Contacto», y los correos y teléfonos que reconozca en el resto del CV |
+| Guardar el perfil | Las habilidades que escribiste, para reconocerlas, y el contenido de tus CV guardados, para saber cuáles las mencionan. Desde la versión 0.4.1, Calce quita antes los números y correos de «Contacto», y los correos y teléfonos que reconozca en el resto del CV |
 | Vista previa, guardar un CV y PDF | El contenido de ese CV, incluidos sus datos de contacto, y tus habilidades |
 | Importar desde texto | El texto del CV que pegaste |
 | Canjear un código, recuperar el plan o borrar la cuenta | La credencial que Google entrega al iniciar sesión y, al canjear, el código |
