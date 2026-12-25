@@ -5,3 +5,4 @@ target/
 .vscode/
 .claude/
 CLAUDE.md
+.neon
