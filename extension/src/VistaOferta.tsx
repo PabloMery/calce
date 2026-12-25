@@ -85,7 +85,7 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
 
   return (
     <>
-      {!resultado && <p className="vacio">{fallo ? `No se pudo comparar esta oferta. ${fallo}` : 'Comparando…'}</p>}
+      {!resultado && <p className="vacio">{fallo ? `No se pudo comparar esta oferta. ${fallo}` : 'Comparando… La primera vez puede tardar unos 15 segundos.'}</p>}
       {resultado && (
         <Calce resultado={resultado}
           menciona={sugerencia ? resultado.cumples.filter((h) => !sugerencia.faltan.includes(h)) : undefined} />

@@ -4,6 +4,7 @@ import { MiPlan } from './MiPlan'
 import { MiPerfil } from './MiPerfil'
 import { MisCv } from './MisCv'
 import { MisPostulaciones } from './MisPostulaciones'
+import { Permiso } from './Permiso'
 import { Respaldo } from './Respaldo'
 import { estadoRespaldo } from './copia'
 import { PegarOferta, VistaOferta } from './VistaOferta'
@@ -94,6 +95,7 @@ export function Panel() {
         ))}
       </div>
       <main>
+        <Permiso alPermitir={recargar} />
         {error && (
           <div className="alerta" role="alert">
             <p>{error}</p>
