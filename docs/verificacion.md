@@ -13,7 +13,7 @@ Revisión por temas, no requisito por requisito.
 | Punto | Estado | Evidencia |
 |---|---|---|
 | Entradas validadas y con tope de tamaño | Cumple | `Dtos`, `PlantillaCv`, `Limites`; `MotorControllerTest`, `LimitesTest` |
-| Una petición no puede ocupar el motor por mucho tiempo | Cumple | Topes de 50.000 caracteres y 300 habilidades: peor comparación permitida, menos de 1 s con 1 CPU |
+| Una petición no puede ocupar el motor por mucho tiempo | Cumple | Topes de texto, habilidades y CV por petición. Peores casos medidos en local con 1 CPU: comparar, 0,9 s; crear un PDF, 4 s |
 | Límite de peticiones por IP | Cumple | `Limites`, 300 por minuto; `LimitesTest` y prueba en el servicio publicado |
 | Sin inyección SQL | Cumple | `CuentaService`: los datos van siempre como parámetros |
 | Sin ejecución de HTML ajeno | Cumple | `PlantillaCv.escapar`, vista previa en `iframe` con `sandbox=""`, enlaces solo `http(s)` (`enlaceSeguro`) |
@@ -70,7 +70,7 @@ La Ley 21.719 rige desde el 15 de octubre de 2027, según la Ley 21.855.
 
 | Característica | Estado | Evidencia |
 |---|---|---|
-| Adecuación funcional | Cumple | 70 pruebas del backend y 128 de la extensión; uso real de Pablo |
+| Adecuación funcional | Cumple | 70 pruebas del backend y 130 de la extensión; uso real de Pablo |
 | Eficiencia | Cumple | Con el servicio encendido, 95 % de las comparaciones en 0,24 s o menos; si estaba apagado, unos 12 s |
 | Compatibilidad | Pendiente | Probado en Firefox; falta el canje en Chrome |
 | Capacidad de interacción | Cumple | Sección anterior; importar un CV, deshacer y confirmar antes de borrar |
@@ -79,3 +79,7 @@ La Ley 21.719 rige desde el 15 de octubre de 2027, según la Ley 21.855.
 | Mantenibilidad | Cumple | Cálculo separado de los controladores, una sola plantilla de CV, CI y migraciones con Flyway |
 | Flexibilidad | Cumple | Contenedor que corre igual en local y en la nube; la dirección se elige al compilar |
 | Protección frente a daños | No aplica | Calce no controla equipos ni toma decisiones; nunca agrega habilidades que la persona no tiene |
+
+## Revisión del código (2026-12-25)
+
+`/code-review` sobre los cambios de esta verificación: 7 observaciones, todas corregidas. La revisión de seguridad de los mismos cambios no dejó fallas altas ni medias.

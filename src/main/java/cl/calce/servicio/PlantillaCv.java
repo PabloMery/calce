@@ -35,6 +35,10 @@ public final class PlantillaCv {
         if (nombre.isBlank()) {
             throw new IllegalArgumentException("El CV necesita un nombre");
         }
+        // el HTML omite las secciones vacías, pero también se busca en ellas
+        if (textoPlano(cv).length() > LARGO_MAXIMO) {
+            throw new IllegalArgumentException("El CV es demasiado largo");
+        }
         StringBuilder h = new StringBuilder("<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\">")
                 .append("<head><title>").append(escapar("CV " + nombre)).append("</title>")
                 .append("<style>").append(ESTILO).append("</style></head><body>");

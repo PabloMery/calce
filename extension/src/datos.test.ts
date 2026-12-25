@@ -71,14 +71,34 @@ describe('CV', () => {
   })
 
   it('guardar el perfil no envía el correo ni el teléfono, y el CV los conserva', async () => {
-    const contacto = ['Valparaíso', '+56 9 0000 0000', 'ana@ejemplo.cl', 'github.com/ana']
+    const contacto = ['Valparaíso', '+56 9 0000 0000', 'ana@ejemplo.cl | github.com/ana']
     await perfil('Java')
-    const { id } = await api.crearCv('QA', { ...cv('Java'), contacto }, false, '')
+    const { id } = await api.crearCv('QA', { ...cv('Java, node.js@18. Escríbeme a ana@ejemplo.cl'), contacto }, false, '')
     pedidos = []
     await perfil('Java', 'SQL')
 
-    expect(pedidos.find((p) => p.ruta === '/vista-previa')?.cuerpo.contenido.contacto).toEqual(['Valparaíso', 'github.com/ana'])
+    const enviado = JSON.stringify(pedidos.find((p) => p.ruta === '/vista-previa')?.cuerpo)
+    expect(enviado).not.toMatch(/ana@|0000/)
+    expect(enviado).toContain('github.com/ana') // lo demás de la línea sí cuenta
+    expect(enviado).toContain('node.js@18')
     expect((await api.verCv(id)).contenido.contacto).toEqual(contacto)
+  })
+
+  it('los topes del motor se explican antes de enviar', async () => {
+    await expect(perfil('x'.repeat(101))).rejects.toThrow('Acorta esta habilidad')
+    await expect(perfil(...Array.from({ length: 301 }, (_, i) => `h${i}`))).rejects.toThrow('el máximo es 300')
+    await perfil('Java')
+    await expect(api.comparar({ texto: 'a'.repeat(50_001), titulo: '' })).rejects.toThrow('Selecciona solo la oferta')
+  })
+
+  it('un CV que el motor rechaza no impide guardar el perfil ni pierde lo que cubre', async () => {
+    await perfil('Java')
+    await crear('Java')
+    const datos = guardado.calce as { cvs: { contenido: ContenidoCv }[] }
+    datos.cvs[0].contenido.nombre = '' // el motor responde 400
+    await perfil('Java', 'SQL')
+    expect((await api.verPerfil()).habilidades).toEqual(['java', 'sql'])
+    expect((await api.listarCvs())[0].cubre).toEqual(['java'])
   })
 
   it('cada petición lleva un tope de tiempo: si el servicio se cuelga, se puede volver a guardar', async () => {

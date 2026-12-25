@@ -21,19 +21,21 @@ public final class Dtos {
     public record VistaPrevia(String html, Set<String> menciona, Set<String> fueraDelPerfil) { }
 
     /** Lo que hace falta de un CV para sugerirlo: su contenido no viaja. */
-    public record CvResumen(@NotNull Long id, @NotNull BaseCv base, @NotNull Set<@NotNull String> cubre) { }
+    public record CvResumen(@NotNull Long id, @NotNull BaseCv base,
+                            @NotNull @Size(max = CVS) Set<@NotNull String> cubre) { }
 
     // cada habilidad se busca en todo el texto: sin estos topes, una sola petición ocupa el motor por minutos
     private static final int HABILIDADES = 300;
     private static final int LARGO_HABILIDAD = 100;
     private static final int LARGO_TEXTO = 50000;
+    private static final int CVS = 1000;
 
     public record Habilidades(
             @NotNull @Size(max = HABILIDADES) Set<@NotNull @Size(max = LARGO_HABILIDAD) String> habilidades) { }
 
-    public record ParaComparar(@NotBlank @Size(max = LARGO_TEXTO) String texto, String titulo,
+    public record ParaComparar(@NotBlank @Size(max = LARGO_TEXTO) String texto, @Size(max = 500) String titulo,
                                @NotNull @Size(max = HABILIDADES) Set<@NotNull @Size(max = LARGO_HABILIDAD) String> habilidades,
-                               @NotNull List<@NotNull @Valid CvResumen> cvs) { }
+                               @NotNull @Size(max = CVS) List<@NotNull @Valid CvResumen> cvs) { }
 
     public record ParaVistaPrevia(@NotNull ContenidoCv contenido,
                                   @NotNull @Size(max = HABILIDADES) Set<@NotNull @Size(max = LARGO_HABILIDAD) String> habilidades) { }

@@ -132,12 +132,31 @@ async function pedir(ruta: string, cuerpo: unknown): Promise<Response> {
   return respuesta
 }
 
+/** Los mismos topes del motor (Dtos.java), aquí con un mensaje que dice qué corregir. */
+function exigirTopes(habilidades: string[], texto = '') {
+  if (texto.length > 50_000) {
+    throw new ErrorApi(400, 'El texto es demasiado largo. Selecciona solo la oferta, no toda la página.')
+  }
+  if (habilidades.length > 300) {
+    throw new ErrorApi(400, `Tu perfil tiene ${habilidades.length} habilidades y el máximo es 300. Quita algunas en la pestaña Perfil.`)
+  }
+  const larga = habilidades.find((h) => h.length > 100)
+  if (larga) throw new ErrorApi(400, `Acorta esta habilidad de tu perfil: «${larga.slice(0, 40)}…». El máximo es 100 caracteres.`)
+}
+
 const motor = {
-  habilidades: async (habilidades: string[]): Promise<string[]> =>
-    (await pedir('/motor/habilidades', { habilidades })).json(),
-  comparar: async (cuerpo: object): Promise<Comparacion> => (await pedir('/motor/comparaciones', cuerpo)).json(),
-  vistaPrevia: async (contenido: ContenidoCv, habilidades: string[]): Promise<VistaPrevia> =>
-    (await pedir('/motor/vista-previa', { contenido, habilidades })).json(),
+  habilidades: async (habilidades: string[]): Promise<string[]> => {
+    exigirTopes(habilidades)
+    return (await pedir('/motor/habilidades', { habilidades })).json()
+  },
+  comparar: async (cuerpo: { texto: string; titulo: string; habilidades: string[]; cvs: object[] }): Promise<Comparacion> => {
+    exigirTopes(cuerpo.habilidades, cuerpo.texto)
+    return (await pedir('/motor/comparaciones', cuerpo)).json()
+  },
+  vistaPrevia: async (contenido: ContenidoCv, habilidades: string[]): Promise<VistaPrevia> => {
+    exigirTopes(habilidades)
+    return (await pedir('/motor/vista-previa', { contenido, habilidades })).json()
+  },
   pdf: async ({ base, nombre, contenido }: CvGuardado): Promise<Archivo> => {
     const respuesta = await pedir('/motor/pdf', { base, nombre, contenido })
     const archivo = /filename="([^"]+)"/.exec(respuesta.headers.get('Content-Disposition') ?? '')?.[1]
@@ -193,9 +212,10 @@ const conVigencia = (datos: Datos, cv: CvGuardado): Cv & CvDetalle => ({ ...cv, 
 
 /** Lo que el CV menciona y está en el perfil. Lo demás se avisa en la vista previa, pero no cuenta. */
 async function cubre(contenido: ContenidoCv, habilidades: string[]) {
-  // el correo y el teléfono no dicen nada de las habilidades: no viajan
-  const contacto = contenido.contacto.filter((c) => !/@|(\d[\s().-]*){8}/.test(c))
-  const { menciona } = await motor.vistaPrevia({ ...contenido, contacto }, habilidades)
+  // el correo y el teléfono no dicen nada de las habilidades: no viajan, estén en la parte que estén
+  const sinDatos: ContenidoCv = JSON.parse(JSON.stringify(contenido), (_, v) => (typeof v === 'string'
+    ? v.replace(/[^\s|,;:<>()]+@[\w.-]+\.[a-z]{2,}/gi, ' ').replace(/\+?(\d[\s().-]*){8,}/g, ' ') : v))
+  const { menciona } = await motor.vistaPrevia({ ...sinDatos, nombre: contenido.nombre }, habilidades)
   return menciona.filter((h) => habilidades.includes(h))
 }
 
@@ -236,7 +256,11 @@ export const api = {
     // Una habilidad nueva puede estar ya en un CV. Solo se suma: si se quitara lo que falta
     // en el perfil, el CV que todavía lo menciona parecería vigente
     await Promise.all(datos.cvs.map(async (cv) => {
-      cv.cubre = [...new Set([...cv.cubre, ...await cubre(cv.contenido, habilidades)])]
+      const nuevas = await cubre(cv.contenido, habilidades).catch((e) => {
+        if (e instanceof ErrorApi && e.status === 400) return [] // un CV que el motor rechaza no impide guardar el perfil
+        throw e
+      })
+      cv.cubre = [...new Set([...cv.cubre, ...nuevas])]
     }))
     datos.perfil = { nombre, habilidades }
     return datos.perfil

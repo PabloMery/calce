@@ -106,6 +106,12 @@ class MotorControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("El CV es demasiado largo"));
         pedir("pdf", "{\"base\": \"QA\", \"contenido\": " + cvLargo + "}").andExpect(status().isBadRequest());
+        // una sección vacía no sale en el HTML, pero también cuenta
+        pedir("vista-previa", "{\"habilidades\": [], \"contenido\": {\"nombre\": \"Ana\", \"secciones\": [{\"titulo\": \""
+                + largo + largo + "\"}]}}").andExpect(status().isBadRequest());
+        String cvs = "{\"id\": 1, \"base\": \"QA\", \"cubre\": []},".repeat(1000) + "{\"id\": 1, \"base\": \"QA\", \"cubre\": []}";
+        pedir("comparaciones", "{\"texto\": \"Java\", \"habilidades\": [], \"cvs\": [" + cvs + "]}")
+                .andExpect(status().isBadRequest());
     }
 
     private ResultActions pedir(String ruta, String cuerpo) throws Exception {
