@@ -13,7 +13,9 @@ Revisión por temas, no requisito por requisito.
 | Punto | Estado | Evidencia |
 |---|---|---|
 | Entradas validadas y con tope de tamaño | Cumple | `Dtos`, `PlantillaCv`, `Limites`; `MotorControllerTest`, `LimitesTest` |
-| Una petición no puede ocupar el motor por mucho tiempo | Cumple | Topes de texto, habilidades y CV por petición. Peores casos medidos en local con 1 CPU: comparar, 0,9 s; crear un PDF, 4 s |
+| Una petición no puede ocupar el motor por mucho tiempo | Cumple | Topes de texto, habilidades y CV por petición. Casos extremos en un contenedor con 1 CPU y 2 GB: comparar, 0,7 s; vista previa, 1,3 s; crear un PDF, unos 10 s |
+| Muchas peticiones a la vez no tumban el servicio | Cumple | Dos PDF a la vez (`GeneradorPdf`): con 60 simultáneas, las que sobran reciben 503 y el servicio sigue atendiendo |
+| Alguien puede ocupar los turnos de PDF por un rato | Aceptado | Los demás reciben un aviso para reintentar; no se pierden ni exponen datos |
 | Límite de peticiones por IP | Cumple | `Limites`, 300 por minuto; `LimitesTest` y prueba en el servicio publicado |
 | Sin inyección SQL | Cumple | `CuentaService`: los datos van siempre como parámetros |
 | Sin ejecución de HTML ajeno | Cumple | `PlantillaCv.escapar`, vista previa en `iframe` con `sandbox=""`, enlaces solo `http(s)` (`enlaceSeguro`) |
@@ -37,7 +39,7 @@ La Ley 21.719 rige desde el 15 de octubre de 2027, según la Ley 21.855.
 | Los registros no llevan el contenido | Cumple | Sin escritura de contenido en el código; revisión de los registros en vivo |
 | La política dice qué se envía, para qué y por cuánto tiempo (art. 14 ter) | Cumple | `PRIVACIDAD.md`, contrastada con el código |
 | Borrado, acceso, corrección y traspaso | Cumple | «Borrar mi cuenta», `--borrar-cuenta`, respaldo exportable y correo de contacto; `ApiTest` |
-| Enviar solo lo necesario (art. 14 quáter) | Cumple desde la 0.4.1 | Al buscar habilidades en los CV guardados no viajan el correo ni el teléfono (`cubre` en `api.ts`); `datos.test.ts` |
+| Enviar solo lo necesario (art. 14 quáter) | Cumple desde la 0.4.1 | Al buscar habilidades en los CV guardados se quitan los correos y teléfonos reconocidos (`sinDatosPersonales` en `api.ts`); `datos.test.ts` |
 | Datos fuera de Chile (art. 14 ter, letra h) | Pendiente | La política informa el país y los proveedores; falta revisar si Brasil se considera adecuado |
 | Contratos con Azure y Neon como encargados | Pendiente | Revisar sus condiciones de tratamiento de datos |
 | Qué hacer ante una filtración (art. 14 sexies) | Cumple | Procedimiento escrito en las guías privadas: contener, revisar, avisar y registrar |
@@ -70,7 +72,7 @@ La Ley 21.719 rige desde el 15 de octubre de 2027, según la Ley 21.855.
 
 | Característica | Estado | Evidencia |
 |---|---|---|
-| Adecuación funcional | Cumple | 70 pruebas del backend y 130 de la extensión; uso real de Pablo |
+| Adecuación funcional | Cumple | 72 pruebas del backend y 131 de la extensión; uso real de Pablo |
 | Eficiencia | Cumple | Con el servicio encendido, 95 % de las comparaciones en 0,24 s o menos; si estaba apagado, unos 12 s |
 | Compatibilidad | Pendiente | Probado en Firefox; falta el canje en Chrome |
 | Capacidad de interacción | Cumple | Sección anterior; importar un CV, deshacer y confirmar antes de borrar |
@@ -82,4 +84,6 @@ La Ley 21.719 rige desde el 15 de octubre de 2027, según la Ley 21.855.
 
 ## Revisión del código (2026-12-25)
 
-`/code-review` sobre los cambios de esta verificación: 7 observaciones, todas corregidas. La revisión de seguridad de los mismos cambios no dejó fallas altas ni medias.
+`/code-review` sobre los cambios de esta verificación: 7 observaciones, todas corregidas.
+
+Revisión independiente del código completo, por un agente sin conocimiento previo de los cambios: 7 fallas (1 alta, 2 medias y 4 bajas). Seis corregidas. Queda una baja: la extensión 0.4.0 muestra un mensaje poco claro si el perfil supera los topes nuevos; la 0.4.1 lo explica.

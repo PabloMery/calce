@@ -210,12 +210,20 @@ function estaVigente(datos: Datos, cv: CvGuardado) {
 
 const conVigencia = (datos: Datos, cv: CvGuardado): Cv & CvDetalle => ({ ...cv, desactualizado: !estaVigente(datos, cv) })
 
+const CORREO = /[^\s|,;:<>()]+@[^\s|,;:<>()@]+\.\p{L}{2,}/gu
+// con "+", un celular chileno o 9 a 11 dígitos juntos. No "8 dígitos" a secas: "2022 - 2024" o "ISO 27001 27701" lo parecen
+const TELEFONO = /(?<![\p{L}\p{N}])(?:\+\d(?:[\s().\-–‑/·]*\d){7,14}|(?:56[\s.·-]*)?9[\s.·-]*\d{4}[\s.·\-–‑/]*\d{4}|\d{9,11})(?![\p{L}\p{N}])/gu
+
+/** Para buscar habilidades no hacen falta el correo ni el teléfono: de Contacto quedan solo palabras y enlaces, sin números. */
+const sinDatosPersonales = (c: ContenidoCv): ContenidoCv => ({
+  ...JSON.parse(JSON.stringify(c), (_, v) => (typeof v === 'string' ? v.replace(CORREO, ' ').replace(TELEFONO, ' ') : v)),
+  nombre: c.nombre, // el motor lo exige
+  contacto: c.contacto.map((dato) => dato.replace(/[^\s|,;]*@[^\s|,;]*/g, ' ').replace(/\d/g, '')),
+})
+
 /** Lo que el CV menciona y está en el perfil. Lo demás se avisa en la vista previa, pero no cuenta. */
 async function cubre(contenido: ContenidoCv, habilidades: string[]) {
-  // el correo y el teléfono no dicen nada de las habilidades: no viajan, estén en la parte que estén
-  const sinDatos: ContenidoCv = JSON.parse(JSON.stringify(contenido), (_, v) => (typeof v === 'string'
-    ? v.replace(/[^\s|,;:<>()]+@[\w.-]+\.[a-z]{2,}/gi, ' ').replace(/\+?(\d[\s().-]*){8,}/g, ' ') : v))
-  const { menciona } = await motor.vistaPrevia({ ...sinDatos, nombre: contenido.nombre }, habilidades)
+  const { menciona } = await motor.vistaPrevia(sinDatosPersonales(contenido), habilidades)
   return menciona.filter((h) => habilidades.includes(h))
 }
 

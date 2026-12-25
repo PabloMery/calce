@@ -261,8 +261,10 @@ public class ExtractorRequisitos {
     public Set<String> extraer(String texto, Set<String> propias) {
         Set<String> encontrados = extraer(texto);
         String limpio = texto.replaceAll("\\s+", " ");
+        String minusculas = limpio.toLowerCase(Locale.ROOT); // descarta rápido lo que no está, antes de la expresión
         propias.stream()
-                .filter(h -> !CATALOGO.containsKey(h) && patron(Pattern.quote(h)).matcher(limpio).find())
+                .filter(h -> !CATALOGO.containsKey(h) && minusculas.contains(h.toLowerCase(Locale.ROOT))
+                        && patron(Pattern.quote(h)).matcher(limpio).find())
                 .forEach(encontrados::add);
         return encontrados;
     }

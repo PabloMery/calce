@@ -84,6 +84,24 @@ describe('CV', () => {
     expect((await api.verCv(id)).contenido.contacto).toEqual(contacto)
   })
 
+  it('al quitar teléfonos y correos no se pierden habilidades junto a fechas o números', async () => {
+    const enviadoCon = async (titulo: string, contacto: string[] = []) => {
+      pedidos = []
+      await api.crearCv('QA', { ...cv(titulo), contacto }, false, '')
+      return pedidos.find((p) => p.ruta === '/vista-previa')!.cuerpo.contenido
+    }
+    await perfil('Java')
+    for (const igual of ['2022 - 2024 .NET y SQL', 'Backend 2022-2024 (.NET, C#)', 'ISO 27001 27701', 'EC2 2022 2024', 'C++ 2022 - 2024']) {
+      expect((await enviadoCon(igual)).titulo).toBe(igual)
+    }
+    for (const dato of ['+56 9 1234–5678', '+56 9 1234/5678', '56·9·1234·5678', '9 1234 5678', '223456789', 'ana@ñandú.cl']) {
+      expect((await enviadoCon(`Java ${dato} SQL`)).titulo.replace(/\s+/g, ' ')).toBe('Java SQL')
+    }
+    const { contacto } = await enviadoCon('Java', ['2 2345 6789 / 1234', 'ana@ejemplo.cl|github.com/ana'])
+    expect(contacto.join()).not.toMatch(/\d|@/)
+    expect(contacto.join()).toContain('github.com/ana')
+  })
+
   it('los topes del motor se explican antes de enviar', async () => {
     await expect(perfil('x'.repeat(101))).rejects.toThrow('Acorta esta habilidad')
     await expect(perfil(...Array.from({ length: 301 }, (_, i) => `h${i}`))).rejects.toThrow('el máximo es 300')

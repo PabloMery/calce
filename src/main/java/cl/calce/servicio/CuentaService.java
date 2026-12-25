@@ -10,28 +10,27 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Quién tiene el plan completo. Una cuenta existe solo desde que canjea un código. */
+/**
+ * Quién tiene el plan completo. Una cuenta existe solo desde que canjea un código.
+ * Recibe a la persona ya verificada: así una credencial falsa no llega a ocupar la base.
+ */
 @Service
 @Transactional
 public class CuentaService {
 
     private final JdbcClient base;
-    private final IdentidadGoogle google;
 
-    public CuentaService(JdbcClient base, IdentidadGoogle google) {
+    public CuentaService(JdbcClient base) {
         this.base = base;
-        this.google = google;
     }
 
     /** Para recuperar el plan en otro navegador. No guarda nada. */
     @Transactional(readOnly = true)
-    public CuentaSalida ver(String credencial) {
-        Persona persona = google.verificar(credencial);
+    public CuentaSalida ver(Persona persona) {
         return new CuentaSalida(persona.correo(), tienePlan(persona));
     }
 
-    public CuentaSalida canjear(String credencial, String codigo) {
-        Persona persona = google.verificar(credencial);
+    public CuentaSalida canjear(Persona persona, String codigo) {
         // Al actualizar la fila, dos canjes de la misma cuenta pasan de a uno
         long cuenta = base.sql("""
                 insert into cuenta (google_id, correo) values (:googleId, :correo)
@@ -63,8 +62,8 @@ public class CuentaService {
     }
 
     /** Borra la cuenta y los códigos que canjeó; el código no se puede volver a canjear. Sin cuenta, no hace nada. */
-    public void borrar(String credencial) {
-        borrarDonde("google_id = :dato", google.verificar(credencial).googleId());
+    public void borrar(Persona persona) {
+        borrarDonde("google_id = :dato", persona.googleId());
     }
 
     /** Para quien pide el borrado por correo: devuelve cuántas cuentas borró. */

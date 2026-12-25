@@ -25,8 +25,8 @@ Cada vez que usas una de estas funciones, la extensión envía por HTTPS solo lo
 
 | Función | Qué se envía |
 |---|---|
-| Comparar con una oferta | El texto de la oferta que seleccionaste o pegaste, su título, tus habilidades y, de cada CV, solo su tipo y las habilidades que menciona |
-| Guardar el perfil | Las habilidades que escribiste, para reconocerlas, y el contenido de tus CV guardados, para saber cuáles las mencionan (desde la versión 0.4.1, sin tu correo ni tu teléfono) |
+| Comparar con una oferta | El texto de la oferta que seleccionaste o pegaste, su título, tus habilidades y, de cada CV, solo su número, su tipo y las habilidades que menciona |
+| Guardar el perfil | Las habilidades que escribiste, para reconocerlas, y el contenido de tus CV guardados, para saber cuáles las mencionan . Desde la versión 0.4.1, Calce quita antes los números y correos de «Contacto», y los correos y teléfonos que reconozca en el resto del CV |
 | Vista previa, guardar un CV y PDF | El contenido de ese CV, incluidos sus datos de contacto, y tus habilidades |
 | Importar desde texto | El texto del CV que pegaste |
 | Canjear un código, recuperar el plan o borrar la cuenta | La credencial que Google entrega al iniciar sesión y, al canjear, el código |
@@ -69,7 +69,7 @@ Estos proveedores procesan los datos fuera de Chile.
 
 Puedes pedir acceso a los datos que Calce tiene de ti, su corrección, su borrado o su traspaso. También puedes oponerte a su uso. Estos derechos están reconocidos por la ley chilena de protección de datos personales.
 
-- **Borrar tu cuenta tú mismo:** en la extensión, en «Mi plan», pulsa «Borrar mi cuenta». Se borran de la base al instante tu correo, el identificador de tu cuenta y el código canjeado, y vuelves al plan gratuito. Ese código no se puede volver a usar. Tus CV y postulaciones siguen en tu navegador.
+- **Borrar tu cuenta tú mismo:** en la extensión, en la pestaña Perfil, pulsa «Borrar mi cuenta». Si no aparece, pulsa antes «Ya canjeé uno». Se borran de la base al instante tu correo, el identificador de tu cuenta y el código canjeado, y vuelves al plan gratuito. Ese código no se puede volver a usar. Tus CV y postulaciones siguen en tu navegador.
 - **Por correo:** escribe a **merybzcorps@gmail.com** desde el correo de tu cuenta. Sirve también si ya desinstalaste la extensión. La respuesta llega en un plazo máximo de 30 días.
 - **Tus datos del navegador:** ya están en tu poder. Puedes exportarlos con «Respaldo» o borrarlos desinstalando la extensión.
 
