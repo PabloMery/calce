@@ -1,0 +1,69 @@
+# Desplegar Calce en Azure
+
+El motor y las cuentas corren en Azure Container Apps (Chile Central, suscripción Azure for Students) y la base de datos en Neon (São Paulo). El despliegue es a mano. Ninguna contraseña va en el repositorio.
+
+## Preparación (una vez)
+
+Azure CLI se usa desde su imagen de Docker, sin instalar nada. La sesión queda en el volumen `calce-azure`:
+
+    alias az='docker run --rm -it -v calce-azure:/root/.azure mcr.microsoft.com/azure-cli:azurelinux3.0 az'
+    az login --use-device-code
+    az provider register --namespace Microsoft.App --wait
+    az group create --name calce --location chilecentral
+    az containerapp env create --name calce --resource-group calce --location chilecentral --logs-destination none
+
+`--logs-destination none`: no se guarda ningún registro, como dice `PRIVACIDAD.md`. Para ver un fallo mientras ocurre: `az containerapp logs show --name calce --resource-group calce --follow`.
+
+Crear además una alerta de presupuesto en el portal (Cost Management → Budgets).
+
+## Publicar la imagen
+
+La imagen va a GHCR y debe quedar pública (GitHub → Packages → calce → Package settings). No contiene secretos: solo el programa. La etiqueta es el commit, para saber qué está publicado y poder volver atrás.
+
+    docker login ghcr.io -u PabloMery        # token clásico de GitHub con write:packages
+    IMAGEN=ghcr.io/pablomery/calce:$(git rev-parse --short HEAD)
+    docker build --platform linux/amd64 -t $IMAGEN . && docker push $IMAGEN
+
+## Crear el servicio (la primera vez)
+
+Los datos de conexión salen de Neon (conexión directa, sin «pooler», porque Flyway la necesita). `read` evita que la contraseña quede en el historial:
+
+    read -r  -p 'Host de Neon: ' DB_HOST
+    read -r  -p 'Usuario: ' DB_USER
+    read -rs -p 'Contraseña: ' DB_PASSWORD
+    read -r  -p 'Client ID de Google: ' GOOGLE_CLIENT_ID
+
+    az containerapp create --name calce --resource-group calce --environment calce \
+      --image $IMAGEN --cpu 1 --memory 2Gi --min-replicas 0 --max-replicas 1 \
+      --ingress external --target-port 8080 \
+      --secrets "db-password=$DB_PASSWORD" \
+      --env-vars SERVER_ADDRESS=0.0.0.0 CALCE_SOLOLOCAL=false CALCE_DETRASDEPROXY=true \
+        "DB_URL=jdbc:postgresql://$DB_HOST/calce?sslmode=require" "DB_USER=$DB_USER" \
+        DB_PASSWORD=secretref:db-password "GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" \
+      --query properties.configuration.ingress.fqdn
+
+- `--max-replicas 1` es obligatorio: el límite por IP se cuenta en memoria (`Limites`).
+- `--min-replicas 0` apaga el servicio cuando nadie lo usa y así cabe en la cuota gratuita (180.000 vCPU-segundos al mes, unas 50 horas).
+
+## Actualizar
+
+Publicar la imagen nueva y luego:
+
+    az containerapp update --name calce --resource-group calce --image $IMAGEN
+
+Para volver atrás, el mismo comando con la etiqueta anterior.
+
+## Códigos y borrado de cuentas en la nube
+
+Desde el equipo, contra Neon, con las variables de arriba:
+
+    export DB_URL="jdbc:postgresql://$DB_HOST/calce?sslmode=require" DB_USER DB_PASSWORD
+    docker compose run --rm --no-deps -e DB_URL -e DB_USER -e DB_PASSWORD app --crear-codigos=1
+    docker compose run --rm --no-deps -e DB_URL -e DB_USER -e DB_PASSWORD app --borrar-cuenta=persona@ejemplo.cl
+
+## Comprobar después de publicar
+
+- `/api/perfil`, `/api/cvs` y `/api/postulaciones` responden 404.
+- Una petición con `Origin: https://ejemplo.cl` recibe 403.
+- La petición 301 de una IP en un minuto recibe 429, también si se inventa `X-Forwarded-For`.
+- Tiempo de la primera petición con el servicio apagado: la meta es menos de 15 s.

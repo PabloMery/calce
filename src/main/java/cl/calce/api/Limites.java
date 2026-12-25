@@ -30,7 +30,7 @@ public class Limites extends OncePerRequestFilter {
     private final long cuerpoMaximo;
     private final boolean detrasDeProxy;
     private final Clock reloj;
-    // shortcut: contador en memoria, vale con una sola instancia (--max-instances=1); con más instancias, pasar a Cloud Armor o Redis
+    // shortcut: contador en memoria, vale con una sola instancia (--max-replicas 1); con más instancias, pasar a Redis
     private final Map<String, Integer> cuentas = new HashMap<>();
     private long minutoActual = -1;
 
@@ -87,7 +87,7 @@ public class Limites extends OncePerRequestFilter {
         return cuentas.merge(ip, 1, Integer::sum);
     }
 
-    /** Detrás del balanceador de Google solo se confía en la última IP: las anteriores las puede inventar el cliente. */
+    /** Detrás del proxy de Azure solo se confía en la última IP: las anteriores las puede inventar el cliente. */
     private String ip(HttpServletRequest peticion) {
         String reenviada = detrasDeProxy ? peticion.getHeader("X-Forwarded-For") : null;
         if (reenviada == null || reenviada.isBlank()) {

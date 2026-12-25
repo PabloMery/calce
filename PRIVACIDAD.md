@@ -1,6 +1,6 @@
 # Política de privacidad de Calce
 
-**Vigente desde:** la publicación de la versión 0.4.0. Última revisión: 21 de diciembre de 2026.
+**Vigente desde:** la publicación de la versión 0.4.0. Última revisión: 25 de diciembre de 2026.
 
 Calce es una extensión para Firefox (y más adelante Chrome) que compara ofertas de empleo con tu perfil, arma tus CV en PDF y lleva tus postulaciones. La desarrolla y responde por ella Pablo Mery, en Chile. Contacto: **[correo de contacto por confirmar]**.
 
@@ -36,7 +36,7 @@ La extensión no lee las páginas que visitas. Solo usa el texto que tú selecci
 
 ### Registros técnicos
 
-Como todo servicio web, el servidor anota cada petición: dirección IP, fecha y hora, ruta, código de respuesta, tamaño y navegador. Estos registros no contienen el contenido de tus CV ni de las ofertas. Sirven para detectar fallos y abusos, y se borran solos a los 30 días.
+Calce no guarda un registro de las peticiones. El servidor solo emite mensajes sobre su funcionamiento, como el arranque o un error, que no incluyen el contenido de tus CV ni de las ofertas y que Calce no conserva. Como en todo servicio web, el proveedor que lo aloja recibe tu dirección IP para poder responderte.
 
 Para limitar el abuso, el servicio cuenta cuántas peticiones llegan desde cada IP. Ese contador vive solo en memoria y se reinicia cada minuto.
 
@@ -55,8 +55,8 @@ Sirven solo para saber que tienes el plan completo y recuperarlo en otro navegad
 
 Con nadie, salvo los proveedores que hacen funcionar el servicio, que procesan los datos por encargo de Calce:
 
-- **Google Cloud (Cloud Run):** ejecuta el servicio y guarda los registros técnicos. Región: Santiago de Chile.
-- **Neon:** guarda la base de datos de cuentas y códigos. [Región por confirmar al publicar el servicio.]
+- **Microsoft Azure (Container Apps):** ejecuta el servicio. Región: Chile Central.
+- **Neon:** guarda la base de datos de cuentas y códigos. Región: São Paulo, Brasil. [Confirmar al publicar el servicio.]
 - **Google (inicio de sesión):** verifica tu identidad cuando canjeas un código. Google trata esos datos según su propia política de privacidad.
 
 Algunos de estos proveedores pueden procesar datos fuera de Chile.

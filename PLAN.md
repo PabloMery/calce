@@ -104,7 +104,7 @@ Pablo postula a 10 ofertas reales, sin funciones nuevas. Por cada una anota: si 
 ### Fase 5. Nube y beta gratuita
 **Cambio de diciembre de 2026:** los datos viven en el navegador de cada persona y la nube solo calcula. Así no hay una base común de CV que robar ni contraseñas. La única cuenta es la de Google de quien canjea un código: de ella se guardan el correo, el identificador y el código. A cambio, los datos no se sincronizan entre equipos y se pierden al desinstalar la extensión si no hay respaldo.
 
-1. **Hecho:** comparar hosting. Cloud Run es la opción elegida: Calce funcionó con 512 MB y 1 CPU, pero no arrancó con 0,1 CPU (Render). Exige cuenta de facturación, que se crea recién en el paso 7.
+1. **Hecho:** comparar hosting. la opción elegida es Azure Container Apps con Azure for Students (2026-12-25), que no pide tarjeta. Reemplaza a Cloud Run, que exige tarjeta o prepago. Calce arranca en 16 s con 1 CPU, pero no con 0,1 ni 0,25 CPU, así que los planes gratuitos de Render y Koyeb no sirven. La suscripción se renueva cada año mientras Pablo sea estudiante; después habría que mudar el contenedor.
 2. **Hecho:** rutas `/api/motor`: comparan, muestran la vista previa y crean el PDF con lo que llega en la petición, sin base de datos.
 3. **Hecho:** guardar perfil, CV, postulaciones y PDF enviados en el almacenamiento de la extensión (no en la caché, que el navegador puede borrar).
 4. **Hecho:** exportar e importar un respaldo, y avisar cuando haga falta uno. Sin esto no hay beta.
