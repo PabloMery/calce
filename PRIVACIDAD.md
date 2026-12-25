@@ -2,7 +2,7 @@
 
 **Vigente desde:** la publicación de la versión 0.4.0. Última revisión: 25 de diciembre de 2026.
 
-Calce es una extensión para Firefox (y más adelante Chrome) que compara ofertas de empleo con tu perfil, arma tus CV en PDF y lleva tus postulaciones. La desarrolla y responde por ella Pablo Mery, en Chile. Contacto: **[correo de contacto por confirmar]**.
+Calce es una extensión para Firefox (y más adelante Chrome) que compara ofertas de empleo con tu perfil, arma tus CV en PDF y lleva tus postulaciones. La desarrolla y responde por ella Pablo Mery, en Chile. Contacto: **merybzcorps@gmail.com**.
 
 ## En corto
 
@@ -66,7 +66,7 @@ Estos proveedores procesan los datos fuera de Chile.
 Puedes pedir acceso a los datos que Calce tiene de ti, su corrección, su borrado o su traspaso. También puedes oponerte a su uso. Estos derechos están reconocidos por la ley chilena de protección de datos personales.
 
 - **Borrar tu cuenta tú mismo:** en la extensión, en «Mi plan», pulsa «Borrar mi cuenta». Se borran al instante tu correo, el identificador de tu cuenta y el código canjeado, y vuelves al plan gratuito. Ese código no se puede volver a usar. Tus CV y postulaciones siguen en tu navegador.
-- **Por correo:** escribe a **[correo de contacto por confirmar]** desde el correo de tu cuenta. Sirve también si ya desinstalaste la extensión. La respuesta llega en un plazo máximo de 30 días.
+- **Por correo:** escribe a **merybzcorps@gmail.com** desde el correo de tu cuenta. Sirve también si ya desinstalaste la extensión. La respuesta llega en un plazo máximo de 30 días.
 - **Tus datos del navegador:** ya están en tu poder. Puedes exportarlos con «Respaldo» o borrarlos desinstalando la extensión.
 
 ## Seguridad
