@@ -40,8 +40,9 @@ La Ley 21.719 rige desde el 15 de octubre de 2027, según la Ley 21.855.
 | La política dice qué se envía, para qué y por cuánto tiempo (art. 14 ter) | Cumple | `PRIVACIDAD.md`, contrastada con el código |
 | Borrado, acceso, corrección y traspaso | Cumple | «Borrar mi cuenta», `--borrar-cuenta`, respaldo exportable y correo de contacto; `ApiTest` |
 | Enviar solo lo necesario (art. 14 quáter) | Cumple desde la 0.4.1 | Al buscar habilidades en los CV guardados se quitan los correos y teléfonos reconocidos (`sinDatosPersonales` en `api.ts`); `datos.test.ts` |
-| Datos fuera de Chile (art. 14 ter, letra h) | Pendiente | La política informa el país y los proveedores; falta revisar si Brasil se considera adecuado |
-| Contratos con Azure y Neon como encargados | Pendiente | Revisar sus condiciones de tratamiento de datos |
+| Datos fuera de Chile (arts. 14 ter y 27) | Pendiente | La política lo informa. No encontramos una lista chilena de países adecuados; revisar antes del 15 de octubre de 2027 si basta el contrato con cada proveedor |
+| Contrato con Neon como encargado (art. 15 bis) | Cumple | Sus [condiciones](https://neon.com/platform-terms) se aceptan al usar el servicio, abarcan los planes de autoservicio e incluyen un anexo de tratamiento de datos |
+| Contrato con Azure como encargado (art. 15 bis) | Pendiente | Microsoft tiene un anexo de tratamiento de datos; falta confirmar que cubre la oferta Azure for Students |
 | Qué hacer ante una filtración (art. 14 sexies) | Cumple | Procedimiento escrito en las guías privadas: contener, revisar, avisar y registrar |
 
 ### Controles de seguridad de la información (ISO/IEC 27001)
@@ -51,7 +52,8 @@ La Ley 21.719 rige desde el 15 de octubre de 2027, según la Ley 21.855.
 | Cambios revisables y probados | Cumple | Pull Request y CI con todas las pruebas |
 | Actualización de dependencias | Cumple | Dependabot mensual para Maven, npm, Docker y GitHub Actions |
 | Contraseñas fuera del repositorio | Cumple | Secreto de Azure Container Apps |
-| Alertas de vulnerabilidades y protección de `main` | Pendiente | Se activan en la configuración de GitHub |
+| Alertas de vulnerabilidades y protección de `main` | Cumple | Activas en GitHub: `main` exige PR con las pruebas `test` y `extension` en verde |
+| Continuidad del hosting | Aceptado para la beta | [Azure for Students](https://azure.microsoft.com/en-us/pricing/offers/ms-azr-0170p/) puede terminar sin aviso y retirar recursos tras 90 días sin actividad; los datos de cada persona siguen en su navegador. Antes de cobrar, mudar el servicio |
 | Verificación en dos pasos en las cuentas que administran Calce | Pendiente | Confirmar en GitHub, Azure, Neon, Google y Mozilla |
 | Recuperación de la base de cuentas | Pendiente | El historial de Neon cubre 6 horas; decidir si basta para la beta |
 
