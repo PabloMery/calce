@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** No hay ruta para crear códigos: se hace con un comando (ver README). */
+/** No hay ruta para crear códigos: se hace con un comando. */
 @RestController
 @RequestMapping("/api/cuenta")
 public class CuentaController {

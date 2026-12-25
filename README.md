@@ -1,12 +1,23 @@
 # Calce: conócete y arma tu CV
 
-Gestor de postulaciones para empleos en TI. Compara una oferta con tu perfil, sugiere el CV más cercano, te ayuda a adaptarlo y lleva el estado de cada postulación.
+Calce es una extensión de navegador para buscar empleo en TI. Compara una oferta con lo que sabes hacer, te dice cuál de tus CV calza mejor y qué le falta, te ayuda a adaptarlo y lleva el estado de cada postulación.
+
+**Estado:** la uso en mi propia búsqueda de empleo y se prepara una beta gratuita. Todavía no está publicada en las tiendas de extensiones.
 
 | Comparar, en la barra lateral | Adaptar el CV, con vista previa |
 |---|---|
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/panel-oscuro.png"><img src="docs/panel.png" width="230" alt="Panel de Calce: cumples 6 de 7 requisitos, y cada uno muestra si está en el CV más cercano"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/editor-oscuro.png"><img src="docs/editor.png" width="640" alt="Editor de CV: lo que pide la oferta, los campos del CV y la vista previa del PDF"></picture> |
 
 *Datos ficticios.*
+
+## Qué hace
+
+- **Compara:** seleccionas el texto de una oferta en cualquier página, o lo pegas, y ves qué requisitos cumples y cuáles te faltan.
+- **Sugiere un CV:** elige entre los que ya tienes el que mejor responde a la oferta, y explica qué le falta.
+- **Adapta:** crea una copia del CV para esa oferta, con vista previa mientras escribes. El original no cambia.
+- **Importa:** ordena en secciones el texto de un CV que ya tengas, para que lo revises antes de guardarlo.
+- **Genera el PDF:** todos los CV usan la misma plantilla.
+- **Sigue tus postulaciones:** guarda el estado de cada una y el PDF exacto que recibió la empresa.
 
 ## Cómo funciona
 
@@ -21,7 +32,20 @@ flowchart LR
     A --> D[PDF y postulación]
 ```
 
-La extensión (React y TypeScript) guarda tu perfil, tus CV y tus postulaciones en su propio almacenamiento. Habla con un backend (Java 21 y Spring Boot) que solo calcula: compara, dibuja la vista previa y crea el PDF sin guardar nada. La base PostgreSQL guarda únicamente cuentas y códigos.
+| Parte | Qué hace | Tecnología |
+|---|---|---|
+| Extensión | Interfaz, y almacenamiento de tu perfil, CV y postulaciones | React, TypeScript y Vite; Chrome y Firefox con el mismo código |
+| Motor | Compara, dibuja la vista previa y crea el PDF, sin guardar nada | Java 21 y Spring Boot, en Azure Container Apps |
+| Cuentas | Guarda solo quién canjeó un código | PostgreSQL en Neon, con migraciones de Flyway |
+
+## Tus datos
+
+- Tu perfil, tus CV y tus postulaciones viven **en tu navegador**. No hay una base común con los CV de todos que alguien pueda robar.
+- El servidor, en São Paulo (Brasil), recibe solo lo necesario para cada cálculo, responde y lo descarta. Calce no guarda registro de las peticiones.
+- No hace falta una cuenta para usar Calce. Solo se pide iniciar sesión con Google al canjear un código.
+- Puedes exportar un respaldo, importarlo en otro navegador y borrar tu cuenta cuando quieras.
+
+El detalle está en la [política de privacidad](PRIVACIDAD.md).
 
 ## Decisiones de diseño
 
@@ -33,32 +57,16 @@ La extensión (React y TypeScript) guarda tu perfil, tus CV y tus postulaciones 
 - **Una sola plantilla.** El backend dibuja la vista previa y el PDF con el mismo código.
 - **Pruebas contra un PostgreSQL real,** con Testcontainers, en vez de una base simulada.
 
-## Requisitos
-Docker. Para desarrollar, también JDK 21 y Maven 3.9.
+## Seguridad
 
-## Uso
-    docker compose up -d --build     # base de datos y backend en 127.0.0.1:8080
+- El motor rechaza las peticiones que hace cualquier sitio web desde tu navegador.
+- Limita las peticiones por IP y el tamaño de cada envío.
+- El CV nunca viaja sin cifrar: la extensión solo se conecta por HTTPS o a tu propio equipo.
+- La base de datos guarda solo cuentas y huellas de códigos, nunca un CV.
 
-Vuelve a encenderse solo cuando arranca Docker. Repite el comando después de actualizar el código.
+## Calidad
 
-## Desarrollo
-    mvn verify                       # compila y corre las pruebas (Docker encendido)
-    docker compose stop app          # libera el puerto 8080
-    docker compose up -d db          # solo la base de datos
-    mvn spring-boot:run              # backend con tus cambios
-
-## Respaldo
-Tus datos (perfil, CV y postulaciones) viven en la extensión y se pierden al desinstalarla. En la pestaña Perfil puedes exportar un respaldo e importarlo después. Contiene tus CV y tus datos de contacto, así que guárdalo fuera del repositorio.
-
-La base PostgreSQL guarda solo cuentas y códigos, en un volumen de Docker: `docker compose down -v` lo borra. Respáldala antes de aplicar una migración nueva.
-
-    docker compose exec -T db pg_dump -U calce -Fc calce > ~/calce-respaldo.dump
-
-Restaurar **reemplaza** las cuentas y los códigos actuales por los del respaldo:
-
-    docker compose up -d db && docker compose stop app
-    docker compose exec -T db pg_restore -U calce -d calce --clean --if-exists --single-transaction < ~/calce-respaldo.dump
-    docker compose up -d
+68 pruebas del backend y 123 de la extensión se ejecutan en cada cambio. Las de integración usan un PostgreSQL real. La interfaz tiene modo claro y oscuro, cuida el contraste de los textos (WCAG AA) y nunca comunica algo solo con color.
 
 ## API
 | Método y ruta | Qué hace |
@@ -72,57 +80,27 @@ Restaurar **reemplaza** las cuentas y los códigos actuales por los del respaldo
 | POST `/api/cuenta/canje` | Canjea un código |
 | POST `/api/cuenta/borrar` | Borra la cuenta de Google y los códigos que canjeó (204; también si no existía) |
 
-Las rutas `/api/motor` no usan la base de datos ni guardan lo que reciben: junto con `/api/cuenta` son las únicas rutas del backend y las que se publicarán en la nube.
+## Plan gratuito
 
-La extensión guarda el perfil, los CV, las postulaciones y los PDF enviados en su propio almacenamiento (`chrome.storage.local`). Se borran al desinstalarla, así que en la pestaña Perfil se puede guardar e importar un respaldo.
-
-## Plan gratuito y códigos
-Gratis se pueden guardar 2 CV adaptados; lo demás no tiene límite. Un código quita ese límite. Cada uno sirve una vez y queda ligado a una cuenta de Google.
-
-Para crear códigos (se muestran solo esta vez; en la base queda su huella):
-
-    docker compose run --rm app --crear-codigos=1
-
-Para borrar a pedido una cuenta y sus códigos (imprime cuántas cuentas borró):
-
-    docker compose run --rm app --borrar-cuenta=persona@ejemplo.cl
-
-Para que se puedan canjear, una sola vez:
-1. En Google Cloud, crea un proyecto y un cliente OAuth de tipo «Aplicación web». No requiere cuenta de facturación.
-2. Agrega como URI de redirección la de la extensión: escribe `chrome.identity.getRedirectURL()` en su consola. Chrome y Firefox tienen una distinta. La de Firefox se deriva del id `calce@pablomery` y es `https://28c70fb54f474f69745a2b5605a36672cf9333f5.extensions.allizom.org/`.
-3. Pon el identificador del cliente (no es secreto) en `.env` como `GOOGLE_CLIENT_ID=…` y en `extension/.env.local` como `VITE_GOOGLE_CLIENT_ID=…`; luego vuelve a compilar ambos. El secreto del cliente no se usa y no hay que guardarlo.
-4. Deja la pantalla de consentimiento en modo «Prueba» y agrega como usuarios de prueba las cuentas que canjearán un código.
+Los CV base, las comparaciones, las postulaciones y el respaldo no tienen límite. Gratis se pueden guardar 2 CV adaptados; un código quita ese límite. Lo que ya creaste nunca se bloquea.
 
 ## Límites actuales
-- El backend acepta hasta 300 peticiones por minuto por IP (429) y cuerpos de hasta 1 MB (413). Se ajustan con `calce.limite-por-minuto` y `calce.cuerpo-maximo`; en la nube, `calce.solo-local=false` y `calce.detras-de-proxy=true`.
 - Importar un CV desde texto ordena por títulos de sección, viñetas y fechas, sin IA: reconoce bien los formatos comunes, pero el borrador siempre se revisa antes de guardar. Nunca agrega texto que no estaba.
 - El límite del plan gratuito se controla en la extensión, donde están los CV: quien la modifique puede saltárselo.
 - Los datos no se sincronizan entre navegadores: se llevan con un respaldo. El archivo no está cifrado e incluye los datos de contacto.
-- Un complemento temporal de Firefox puede perder sus datos al cerrar el navegador: no sirve para el uso diario.
-- El backend rechaza las peticiones hechas por sitios web, pero no tiene usuarios ni contraseñas: cualquier programa de tu equipo puede usarlo.
+- El motor rechaza las peticiones hechas por sitios web, pero no pide usuario ni contraseña: un programa que no sea un navegador puede usarlo, dentro del límite por IP.
 - El extractor solo reconoce las tecnologías de su catálogo y las habilidades de tu perfil, escritas igual.
 - El aviso de habilidades fuera del perfil solo reconoce las del catálogo. Lo que el catálogo no conoce no se detecta, y tampoco la experiencia o los logros inventados.
 - El catálogo se eligió contando lo que piden 600 ofertas de TI publicadas en Get on Board, más de la mitad en Chile (diciembre de 2026). Con él, las ofertas sin ningún requisito reconocido bajaron de 70 a 29. Quedan fuera palabras ambiguas, como Go, C, R o Cursor; si las agregas a tu perfil, se buscan igual.
 - No distingue alternativas: en "React, Vue o similar" cuenta ambos.
 - No distingue un requisito obligatorio de uno deseable, ni frases como "no se requiere Java".
 
-## Extensión (Chrome y Firefox)
-    cd extension
-    npm ci && npm test && npm run build    # Node 22
+## Más información
 
-Chrome: en `chrome://extensions`, modo de desarrollador, carga `extension/dist`.
-Firefox: en `about:debugging`, carga `extension/dist-firefox/manifest.json` como complemento temporal.
-El backend debe estar corriendo en 127.0.0.1:8080.
-
-Para compilar contra otro backend (por ejemplo el de la nube): `VITE_API=https://calce.xyz.brazilsouth.azurecontainerapps.io npm run build`, o escribe `VITE_API=…` en `extension/.env.local`. Solo se acepta `https://…` o una dirección local (`http://127.0.0.1[:puerto]`, `http://localhost[:puerto]`), sin ruta: el CV no puede viajar sin cifrar. La misma dirección fija los permisos de host de ambos manifiestos.
-
-Para comparar, selecciona el texto de una oferta y elige **Comparar con Calce** en el menú del clic derecho, o pega el texto en la pestaña Oferta. Para crear o editar un CV, usa **Nuevo CV** o **Editar** en la pestaña CV: el editor se abre en una página completa. El panel sigue el tema claro u oscuro del navegador. Requiere Chrome 116 o Firefox 128.
-
-## Privacidad
-
-Qué datos usa Calce, dónde quedan y cómo borrarlos: [PRIVACIDAD.md](PRIVACIDAD.md).
+- [PLAN.md](PLAN.md): alcance, fases y decisiones.
+- [PRIVACIDAD.md](PRIVACIDAD.md): qué datos se usan, dónde quedan y cómo borrarlos.
 
 ## Licencia
-Copyright © 2026 Pablo Mery. Todos los derechos reservados: el código se puede leer, pero no copiar, modificar ni usar en otro proyecto sin permiso (ver [LICENSE](LICENSE)).
+Copyright © 2026 Pablo Mery. Todos los derechos reservados. El código está a la vista para que se pueda leer y evaluar, pero no se puede copiar, modificar, publicar ni usar en otro proyecto sin permiso (ver [LICENSE](LICENSE)). Por eso este repositorio no incluye instrucciones para montarlo.
 
 Los componentes de terceros conservan sus licencias: la letra Archivo (SIL Open Font License, en `extension/public/fuentes/LICENCIA-OFL.txt`), Spring Boot y Flyway (Apache 2.0), openhtmltopdf (LGPL 2.1), React y Vite (MIT). Las demás dependencias están en `pom.xml` y `extension/package.json`.

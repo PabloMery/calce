@@ -72,8 +72,8 @@ Puedes pedir acceso a los datos que Calce tiene de ti, su corrección, su borrad
 ## Seguridad
 
 - Las conexiones usan HTTPS.
-- El servicio solo acepta peticiones desde la extensión.
-- La base de datos guarda solo cuentas y huellas de códigos.
+- El servicio rechaza las peticiones que hace cualquier sitio web desde tu navegador, y limita cuántas acepta de cada IP y su tamaño.
+- La base de datos guarda solo cuentas y huellas de códigos, nunca un CV.
 - Los registros no incluyen el contenido de tus peticiones.
 
 ## Menores de edad

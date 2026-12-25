@@ -1,6 +1,6 @@
 import { ErrorApi } from './api'
 
-/** No es secreto: identifica a Calce ante Google. Vacío hasta crear el proyecto (README). */
+/** No es secreto: identifica a Calce ante Google. Vacío hasta crear el proyecto. */
 const CLIENTE = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''
 export const hayAccesoConGoogle = CLIENTE !== ''
 
