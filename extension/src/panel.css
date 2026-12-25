@@ -133,6 +133,8 @@ input, textarea, select {
   background: var(--superficie); border: 1px solid var(--borde); font-weight: 400;
 }
 textarea { resize: vertical; }
+/* Firefox los aclara y no llegan a AA */
+::placeholder { color: var(--texto-suave); opacity: 1; }
 button {
   padding: 5px 12px; cursor: pointer; font-weight: 600;
   color: var(--sobre-primario); background: var(--primario); border: 1px solid var(--primario);

@@ -76,7 +76,10 @@ export function VistaPrevia({ contenido, alMencionar }: {
       )}
       {error && <p className="error" role="alert">No se pudo actualizar la vista previa: {error}</p>}
       {/* sandbox vacío: solo se dibuja, no ejecuta nada */}
-      <div className="hoja"><iframe title="Vista previa del CV" sandbox="" srcDoc={html} /></div>
+      {/* tabIndex: en una ventana angosta la hoja se desplaza, y debe poder hacerse con el teclado */}
+      <div className="hoja" tabIndex={0} role="region" aria-label="Hoja del CV">
+        <iframe title="Vista previa del CV" sandbox="" srcDoc={html} />
+      </div>
     </aside>
   )
 }

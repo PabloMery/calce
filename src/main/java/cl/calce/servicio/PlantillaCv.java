@@ -13,6 +13,10 @@ public final class PlantillaCv {
 
     private PlantillaCv() { }
 
+    /** Un CV real tiene menos de 20.000 letras; más que esto haría trabajar de más al motor. */
+    private static final int LETRAS_MAXIMO = 50_000;
+    private static final int HTML_MAXIMO = 100_000;
+
     private static final String ESTILO = """
             @page { size: letter; margin: 0.45in 0.6in; }
             body { font-family: Helvetica, sans-serif; font-size: 9.8pt; line-height: 1.15; color: #000; margin: 0; }
@@ -31,6 +35,10 @@ public final class PlantillaCv {
         String nombre = cv.nombre();
         if (nombre.isBlank()) {
             throw new IllegalArgumentException("El CV necesita un nombre");
+        }
+        // el HTML omite las secciones vacías, pero también se busca en ellas
+        if (textoPlano(cv).length() > LETRAS_MAXIMO) {
+            throw new IllegalArgumentException("El CV es demasiado largo");
         }
         StringBuilder h = new StringBuilder("<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\">")
                 .append("<head><title>").append(escapar("CV " + nombre)).append("</title>")
@@ -66,6 +74,9 @@ public final class PlantillaCv {
                 h.append("</div>");
             }
         }
+        if (h.length() > HTML_MAXIMO) {
+            throw new IllegalArgumentException("El CV es demasiado largo");
+        }
         return h.append("</body></html>").toString();
     }
 
@@ -99,7 +110,7 @@ public final class PlantillaCv {
         for (String palabra : elegidas) {
             if (!palabra.isEmpty()) {
                 archivo.append('_').append(Character.toUpperCase(palabra.charAt(0)))
-                        .append(palabra.substring(1).toLowerCase(java.util.Locale.ROOT));
+                        .append(palabra.substring(1, Math.min(40, palabra.length())).toLowerCase(java.util.Locale.ROOT));
             }
         }
         String rol = switch (base) {
@@ -116,7 +127,8 @@ public final class PlantillaCv {
     }
 
     private static String escapar(String s) {
-        return s.replaceAll("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F]", "")
+        // fuera lo que XML no admite (control, U+FFFE, medio emoji): el PDF no se podría generar
+        return s.replaceAll("[^\\t\\n\\r\\x20-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]", "")
                 .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
                 .replace("  ", "\u00a0 "); // conserva los dobles espacios junto a "|"
     }

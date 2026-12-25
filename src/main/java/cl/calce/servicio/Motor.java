@@ -41,10 +41,11 @@ public class Motor {
 
     /** Cómo se vería un CV y qué habilidades menciona. */
     public VistaPrevia vistaPrevia(ContenidoCv contenido, Set<String> habilidades) {
+        String html = PlantillaCv.html(contenido); // primero: rechaza un CV demasiado largo antes de buscar en él
         Set<String> menciona = mencionadas(contenido, habilidades);
         Set<String> fueraDelPerfil = new TreeSet<>(menciona);
         fueraDelPerfil.removeAll(habilidades);
-        return new VistaPrevia(PlantillaCv.html(contenido), menciona, fueraDelPerfil);
+        return new VistaPrevia(html, menciona, fueraDelPerfil);
     }
 
     /** Un borrador de CV con el texto pegado; la persona lo revisa antes de guardarlo. */

@@ -10,6 +10,7 @@ import cl.calce.modelo.ContenidoCv;
 import cl.calce.modelo.ContenidoCv.Entrada;
 import cl.calce.modelo.ContenidoCv.Seccion;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class PlantillaCvTest {
@@ -58,6 +59,25 @@ class PlantillaCvTest {
 
         assertEquals(2, html.split("<li>").length);
         assertFalse(html.contains("EDUCACIÓN"));
+    }
+
+    @Test
+    void quitaLoQueElPdfNoAdmiteYConservaLosEmojis() {
+        ContenidoCv raro = conSecciones("Ana\uFFFE \uD83D\u0001P\uD83D\uDE80");
+
+        assertTrue(PlantillaCv.html(raro).contains("<h1>Ana P\uD83D\uDE80</h1>"));
+        assertTrue(GeneradorPdf.generar(raro).length > 0);
+    }
+
+    @Test
+    void unNombreMuyLargoNoAlargaElArchivo() {
+        assertTrue(PlantillaCv.nombreArchivo(conSecciones("a".repeat(8000)), BaseCv.QA, null).length() < 100);
+    }
+
+    @Test
+    void muchosPdfALaVezTerminanTodos() {
+        long listos = IntStream.range(0, 12).parallel().filter(i -> GeneradorPdf.generar(cv).length > 0).count();
+        assertEquals(12, listos);
     }
 
     @Test
