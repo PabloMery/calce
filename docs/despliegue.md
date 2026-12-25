@@ -74,3 +74,11 @@ Desde el equipo, contra Neon, con las mismas variables (hay que volver a leerlas
 - Una petición con `Origin: https://ejemplo.cl` recibe 403.
 - La petición 301 de una IP en un minuto recibe 429, también si se inventa `X-Forwarded-For`.
 - Tiempo de la primera petición con el servicio apagado: la meta es menos de 15 s.
+
+### Resultado del 2026-12-25 (imagen `ea94230-2`)
+
+- Rutas antiguas 404, origen ajeno 403, credencial falsa 401, cuerpo de 1,1 MB 413.
+- Límite: 300 respuestas normales y 10 rechazos (429) de 310, también con `X-Forwarded-For` inventado. Cada red tiene su propia cuenta: al agotarla desde Cloud Shell, la de otro equipo no bajó.
+- Arranque en frío: 12,0 y 12,2 s (2 mediciones, no las 20 del criterio 5). Encendido: p95 de 0,24 s en 20 comparaciones.
+- Neon: solo `cuenta`, `codigo` y `flyway_schema_history`.
+- Registros en vivo: 59 líneas, ninguna con datos del CV de prueba.
