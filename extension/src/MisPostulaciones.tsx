@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { api, enlaceSeguro, etiquetaEstado, mensajeDe, nombreCv, type Cv, type Estado, type Postulacion } from './api'
 import { Descargar } from './Descargar'
 
@@ -20,6 +21,12 @@ export function MisPostulaciones({ postulaciones, cvs, sugerido, alCambiar }: {
     }
   }
 
+  // el botón "Editar" vuelve a existir al cerrar: ahí se le devuelve el foco
+  function cerrar(id: number) {
+    flushSync(() => setEditando(null))
+    document.getElementById(`editar-${id}`)?.focus()
+  }
+
   if (postulaciones.length === 0) {
     return <p className="vacio">Aún no guardas postulaciones. Compara una oferta y guárdala desde ahí.</p>
   }
@@ -33,7 +40,7 @@ export function MisPostulaciones({ postulaciones, cvs, sugerido, alCambiar }: {
           if (p.id === editando) {
             return (
               <li key={p.id}>
-                <Editar p={p} alCerrar={() => setEditando(null)} alGuardar={alCambiar} />
+                <Editar p={p} alCerrar={() => cerrar(p.id)} alGuardar={alCambiar} />
               </li>
             )
           }
@@ -42,7 +49,7 @@ export function MisPostulaciones({ postulaciones, cvs, sugerido, alCambiar }: {
             <li key={p.id}>
               <div className="encabezado">
                 <b>{url ? <a href={url} target="_blank" rel="noreferrer">{p.titulo}</a> : p.titulo}</b>
-                <button className="enlace" aria-label={`Editar ${p.titulo}`} onClick={() => setEditando(p.id)}>
+                <button id={`editar-${p.id}`} className="enlace" aria-label={`Editar ${p.titulo}`} onClick={() => setEditando(p.id)}>
                   Editar
                 </button>
               </div>

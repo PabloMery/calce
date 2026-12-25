@@ -66,7 +66,7 @@ El detalle está en la [política de privacidad](PRIVACIDAD.md).
 
 ## Calidad
 
-70 pruebas del backend y 126 de la extensión se ejecutan en cada cambio. Las de integración usan un PostgreSQL real. La interfaz tiene modo claro y oscuro, cuida el contraste de los textos (WCAG AA) y nunca comunica algo solo con color.
+70 pruebas del backend y 128 de la extensión se ejecutan en cada cambio. Las de integración usan un PostgreSQL real. La interfaz tiene modo claro y oscuro, cuida el contraste de los textos (WCAG AA) y nunca comunica algo solo con color.
 
 ## API
 | Método y ruta | Qué hace |

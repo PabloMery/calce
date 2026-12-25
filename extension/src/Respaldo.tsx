@@ -1,4 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { mensajeDe } from './api'
 import { descargar } from './Descargar'
 import { exportar, importar, leerRespaldo, type Respaldo as Archivo } from './copia'
@@ -53,7 +54,10 @@ export function Respaldo({ ultimo, cvs, postulaciones, alCambiar }: {
               setElegido(null)
               return 'Respaldo importado.'
             })}>Sí, reemplazar</button>
-            <button className="secundario" disabled={ocupado} autoFocus onClick={() => setElegido(null)}>Cancelar</button>
+            <button className="secundario" disabled={ocupado} autoFocus onClick={() => {
+              flushSync(() => setElegido(null))
+              document.getElementById('importar-respaldo')?.focus()
+            }}>Cancelar</button>
           </div>
         </div>
       ) : (
@@ -62,7 +66,7 @@ export function Respaldo({ ultimo, cvs, postulaciones, alCambiar }: {
             descargar(await exportar())
             return 'Respaldo descargado. Guárdalo en un lugar privado: incluye tus datos de contacto.'
           })}>Guardar respaldo</button>
-          <button className="secundario" disabled={ocupado} onClick={() => campo.current?.click()}>Importar respaldo</button>
+          <button id="importar-respaldo" className="secundario" disabled={ocupado} onClick={() => campo.current?.click()}>Importar respaldo</button>
           <input ref={campo} type="file" accept=".json,application/json" hidden aria-label="Archivo de respaldo"
             onChange={elegir} />
         </div>

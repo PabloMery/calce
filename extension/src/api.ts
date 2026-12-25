@@ -112,6 +112,8 @@ async function pedir(ruta: string, cuerpo: unknown): Promise<Response> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cuerpo),
+      // guardar espera esta respuesta con el candado tomado: sin un tope, un servicio colgado bloquearía todo
+      signal: AbortSignal.timeout(60_000),
     })
   } catch {
     throw new ErrorApi(0, SIN_CONEXION)
@@ -191,7 +193,9 @@ const conVigencia = (datos: Datos, cv: CvGuardado): Cv & CvDetalle => ({ ...cv, 
 
 /** Lo que el CV menciona y está en el perfil. Lo demás se avisa en la vista previa, pero no cuenta. */
 async function cubre(contenido: ContenidoCv, habilidades: string[]) {
-  const { menciona } = await motor.vistaPrevia(contenido, habilidades)
+  // el correo y el teléfono no dicen nada de las habilidades: no viajan
+  const contacto = contenido.contacto.filter((c) => !/@|(\d[\s().-]*){8}/.test(c))
+  const { menciona } = await motor.vistaPrevia({ ...contenido, contacto }, habilidades)
   return menciona.filter((h) => habilidades.includes(h))
 }
 

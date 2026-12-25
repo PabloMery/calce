@@ -20,6 +20,7 @@ it('importar pide confirmación y dice qué se reemplaza', async () => {
   await screen.findByText(/lo que tienes ahora \(5 CV y 11 postulaciones\)/)
   fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
   expect(importar).not.toHaveBeenCalled()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Importar respaldo' }))
 
   elegir(JSON.stringify(VACIO))
   fireEvent.click(await screen.findByRole('button', { name: 'Sí, reemplazar' }))

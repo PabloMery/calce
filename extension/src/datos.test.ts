@@ -70,6 +70,22 @@ describe('CV', () => {
     expect((await api.listarCvs())[0].cubre).toEqual(['java', 'docker'])
   })
 
+  it('guardar el perfil no envía el correo ni el teléfono, y el CV los conserva', async () => {
+    const contacto = ['Valparaíso', '+56 9 0000 0000', 'ana@ejemplo.cl', 'github.com/ana']
+    await perfil('Java')
+    const { id } = await api.crearCv('QA', { ...cv('Java'), contacto }, false, '')
+    pedidos = []
+    await perfil('Java', 'SQL')
+
+    expect(pedidos.find((p) => p.ruta === '/vista-previa')?.cuerpo.contenido.contacto).toEqual(['Valparaíso', 'github.com/ana'])
+    expect((await api.verCv(id)).contenido.contacto).toEqual(contacto)
+  })
+
+  it('cada petición lleva un tope de tiempo: si el servicio se cuelga, se puede volver a guardar', async () => {
+    await perfil('Java')
+    expect(vi.mocked(fetch).mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal)
+  })
+
   it('un CV base reemplaza al anterior de su tipo; uno adaptado, no', async () => {
     await perfil('Java', 'SQL')
     const primero = await crear('Java')

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { flushSync } from 'react-dom'
 import { api, mensajeDe, nombreCv, type Cv, type Postulacion } from './api'
 import { Descargar } from './Descargar'
 
@@ -62,7 +63,7 @@ function Borrar({ cantidad, alBorrar }: { cantidad: number; alBorrar: () => void
 
   if (!confirmando) {
     return (
-      <button className="peligro" onClick={() => setConfirmando(true)}>
+      <button id="borrar-cv" className="peligro" onClick={() => setConfirmando(true)}>
         Borrar {cantidad} sin usar
       </button>
     )
@@ -73,7 +74,10 @@ function Borrar({ cantidad, alBorrar }: { cantidad: number; alBorrar: () => void
       {error && <p className="error" role="alert">{error}</p>}
       <div className="fila">
         <button className="peligro" disabled={borrando} onClick={borrar}>Sí, borrar</button>
-        <button className="secundario" disabled={borrando} autoFocus onClick={() => setConfirmando(false)}>
+        <button className="secundario" disabled={borrando} autoFocus onClick={() => {
+          flushSync(() => setConfirmando(false))
+          document.getElementById('borrar-cv')?.focus()
+        }}>
           Cancelar
         </button>
       </div>
