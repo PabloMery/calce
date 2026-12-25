@@ -63,7 +63,7 @@ Con nadie, salvo los proveedores que hacen funcionar el servicio, que procesan l
 - **Neon:** guarda la base de datos de cuentas y códigos. Región: São Paulo, Brasil.
 - **Google (inicio de sesión):** verifica tu identidad cuando canjeas un código. Google trata esos datos según su propia política de privacidad.
 
-Estos proveedores procesan los datos fuera de Chile.
+Estos proveedores procesan los datos fuera de Chile. El servicio y la base están en Brasil, pero las empresas que los operan son de Estados Unidos y pueden apoyarse en otras, también fuera de Chile ([lista de Neon](https://neon.com/subprocessors)). Chile todavía no publica qué países considera con protección adecuada.
 
 ## Tus derechos
 
