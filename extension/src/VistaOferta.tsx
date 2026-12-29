@@ -87,6 +87,7 @@ export function VistaOferta({ oferta, version, cvs, alComparar, alGuardar }: {
     <>
       {/* siempre presente: así un lector de pantalla también anuncia cuando termina */}
       <p role="status" className={resultado ? 'oculto' : 'vacio'}>
+        {!resultado && !fallo && <span className="giro" aria-hidden="true" />}
         {resultado ? `Comparación lista: cumples ${resultado.cumples.length} de ${resultado.requisitos.length} requisitos.`
           : fallo ? `No se pudo comparar esta oferta. ${fallo}` : 'Comparando… La primera vez puede tardar unos 15 segundos.'}
       </p>
