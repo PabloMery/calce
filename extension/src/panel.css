@@ -189,6 +189,15 @@ button:disabled { opacity: .5; cursor: default; filter: none; }
 .encabezado { display: flex; justify-content: space-between; gap: 12px; }
 small { font-size: inherit; font-weight: 400; color: var(--texto-suave); }
 .detalle, .vacio { color: var(--texto-suave); }
+/* Progreso mientras compara: el aro gris cumple 3:1 sobre el fondo; el naranja no. */
+.vacio:has(.giro) { display: flex; align-items: center; gap: 8px; }
+.giro {
+  width: 16px; height: 16px; flex: none; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid var(--borde-suave); border-top-color: var(--borde);
+  animation: girar 0.9s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .giro { animation: none; } }
 .destacado {
   width: fit-content; margin: 3px 0; padding: 0 7px; border-radius: 4px;
   font-weight: 600; background: var(--acento); color: var(--sobre-acento);
