@@ -1,4 +1,4 @@
-FROM maven:3.10.0-eclipse-temurin-25 AS compilacion
+FROM maven:3.10.2-eclipse-temurin-27 AS compilacion
 WORKDIR /app
 COPY pom.xml .
 COPY src/main src/main
